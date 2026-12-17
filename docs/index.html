@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>G1 · Whole-body compliance</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#183138;background:#ebf0f0;font:14px system-ui,sans-serif}main,canvas{position:fixed;inset:0;width:100%;height:100%}canvas{touch-action:none}header,footer,.meter,#notice{position:absolute;z-index:1}header,footer{display:flex;align-items:center;gap:14px;left:3vw;right:3vw}header{top:24px;justify-content:space-between}strong{font-size:20px;letter-spacing:-.6px}small{display:block;color:#516a71;margin-top:4px;letter-spacing:1px;font-size:11px}button,select,.meter,#notice{border:1px solid #ffffffd9;background:#ffffffec;border-radius:14px;box-shadow:0 4px 20px #15393e0b}button,select{font:inherit;font-weight:550;padding:12px 16px;cursor:pointer;color:inherit}button:hover,select:hover{border-color:#0d8479}button:disabled{opacity:.6}#toggle{background:#106c65;color:white;border:none;min-width:94px}footer{bottom:26px;justify-content:center;flex-wrap:wrap;gap:8px}.hint{text-align:center;width:100%;color:#415963;margin-top:6px;font-size:13px}.meter{top:105px;left:3vw;padding:16px;min-width:165px;pointer-events:none}.meter b{font:600 21px ui-monospace,monospace;display:block;margin:4px 0 10px}.meter i{display:inline-block;width:9px;height:9px;border-radius:9px;margin-right:7px}#notice{top:43%;left:50%;transform:translate(-50%,-50%);padding:18px;max-width:80%}#part{max-width:150px;word-wrap:break-word}#status{font-size:12px;color:#086f66}a{color:inherit} @media(max-width:700px){header{top:12px}strong{font-size:16px}header small{display:none}button,select{padding:10px;font-size:13px}.meter{top:65px;font-size:11px;padding:9px;min-width:0}.meter b{font-size:14px}.hint{font-size:11px}footer{bottom:12px}}
+</style>
+<main><canvas id="view"></canvas>
+<header><div><strong>G1 / 全身顺应</strong><small>MUJOCO &nbsp; · &nbsp; STUDENT &nbsp; / &nbsp; 50 Hz</small></div>
+<select id="model" aria-label="策略" disabled><option value="single60">60k 单卡 · Student</option><option value="single12">12k 单卡 · Student</option><option value="dual12">12k 双卡 · Student</option></select></header>
+<div class="meter"><span id="status">加载中</span><hr style="border:0;border-top:1px solid #dae5e4">
+<i style="background:#eb6825"></i>施加力<b id="force">0.0 N</b>
+<i style="background:#2177d5"></i>最近点估计力<b id="estimate">—</b>
+<small id="part">未抓取</small><small id="time"></small></div>
+<div id="notice">正在载入 MuJoCo 和策略…</div>
+<footer><button id="toggle" disabled>▶ 开始</button><button id="reset" disabled>复位 R</button><button id="follow">跟随 · 开</button><button id="home">初始视角</button>
+<div class="hint">左键拖动机器人施力 · 右键或拖动空白处旋转 · 滚轮缩放 · 空格暂停</div></footer></main>
+<script type="module">import('./app.js').catch(e=>{document.querySelector('#notice').textContent='加载失败 · '+e.message;console.error(e)})</script>
+</html>

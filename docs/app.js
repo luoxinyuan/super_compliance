@@ -1,0 +1,247 @@
+import load from './lib/mujoco.js'
+import * as ort from './lib/ort.wasm.min.mjs'
+import * as T from './lib/three.module.min.js'
+import {OrbitControls} from './lib/OrbitControls.js'
+const $=id=>document.getElementById(id)
+ort.env.wasm.numThreads=1
+ort.env.wasm.wasmPaths=new URL('./lib/',import.meta.url).href
+async function fetchOK(path){
+  const r=await fetch(path)
+  if(!r.ok) throw Error(path+' HTTP '+r.status)
+  return r
+}
+const [mj,c,bin]=await Promise.all([load(),fetchOK('g1.json').then(r=>r.json()),fetchOK('g1.bin').then(r=>r.arrayBuffer())])
+const m=mj.MjModel.from_xml_string(c.xml), d=new mj.MjData(m)
+const V=T.Vector3, vec=(arr,i)=>new V().fromArray(arr,i*3)
+const canvas=$('view'), renderer=new T.WebGLRenderer({canvas,antialias:true})
+renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFSoftShadowMap
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(34,1,.02,100)
+scene.background=new T.Color(0xeaf0f1)
+scene.fog=new T.Fog(0xeaf0f1,4,13)
+cam.up.set(0,0,1)
+const controls=new OrbitControls(cam,canvas)
+controls.mouseButtons.RIGHT=T.MOUSE.ROTATE
+controls.maxPolarAngle=1.54
+controls.minDistance=.6
+controls.maxDistance=9
+function home(){
+  controls.target.set(d.qpos[0],d.qpos[1],.73)
+  cam.position.copy(controls.target).add(new V(3.08,-1.97,.73))
+  controls.update()
+}
+$('home').onclick=home
+function resize(){
+  cam.aspect=innerWidth/innerHeight
+  cam.fov=cam.aspect<.85?44:34
+  cam.updateProjectionMatrix()
+  renderer.setSize(innerWidth,innerHeight,false)
+}
+window.addEventListener('resize',resize)
+resize()
+const sun=new T.DirectionalLight(0xfff5e8,2.6)
+sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.1,far:14})
+sun.shadow.mapSize.set(1024,1024)
+sun.shadow.bias=-.0003
+scene.add(sun,sun.target,new T.HemisphereLight(0xffffff,0xc3d7e4,1.75))
+const ground=new T.Mesh(new T.PlaneGeometry(100,100),new T.MeshStandardMaterial({color:0xc3d4d6}))
+ground.receiveShadow=true
+const grid=new T.GridHelper(40,100,0x668489,0x668489)
+grid.rotation.x=Math.PI/2
+grid.position.z=.001
+grid.material.transparent=true
+grid.material.opacity=.42
+grid.renderOrder=2
+scene.add(ground,grid)
+const parts=c.names.map(()=>new T.Group()),meshes=[]
+scene.add(...parts)
+let off=0
+for(const [body,dark,n,f] of c.meshes){
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(new Float32Array(bin,off,n*3),3))
+  off+=n*12
+  geo.setIndex(new T.BufferAttribute(new Uint32Array(bin,off,f*3),1))
+  off+=f*12
+  geo.computeVertexNormals()
+  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:dark?0x242e38:0xe6ebee,metalness:.28,roughness:.49,side:T.DoubleSide}))
+  mesh.castShadow=true
+  mesh.userData.id=body
+  parts[body].add(mesh)
+  meshes.push(mesh)
+}
+const marker=new T.Mesh(new T.SphereGeometry(.019),new T.MeshBasicMaterial({color:0x11c7a7}))
+const arrows=[0xeb6825,0x2177d5].map(color=>new T.ArrowHelper(new V(0,0,1),new V(),1,color))
+scene.add(marker,...arrows)
+let paused=true,follow=true,drag=null,session,tick,history,action,memory,loading=true
+const force=new V(),lastRoot=new V()
+function release(){
+  drag=null
+  controls.enabled=true
+  force.setScalar(0)
+  d.xfrc_applied.fill(0)
+}
+function pause(p){
+  paused=p
+  $('toggle').textContent=p?'▶ 开始':'Ⅱ 暂停'
+  if(p)release()
+}
+function reset(){
+  pause(true)
+  mj.mj_resetDataKeyframe(m,d,0)
+  d.ctrl.set(c.order.map(i=>c.neutral[i]))
+  mj.mj_forward(m,d)
+  tick=0
+  history=new Float32Array(930)
+  action=new Float32Array(29)
+  memory=new Float32Array(510)
+  lastRoot.set(d.qpos[0],d.qpos[1],0)
+  home()
+}
+async function select(){
+  loading=true
+  pause(true)
+  const buttons=[$('model'),$('toggle'),$('reset')]
+  buttons.forEach(b=>b.disabled=true)
+  $('notice').hidden=false
+  $('notice').textContent='正在载入 '+$('model').selectedOptions[0].text+'…'
+  const bytes=await (await fetchOK($('model').value+'.onnx')).arrayBuffer()
+  const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
+  if(session)await session.release()
+  session=next
+  reset()
+  $('notice').hidden=true
+  buttons.forEach(b=>b.disabled=false)
+  loading=false
+}
+function fail(e){
+  pause(true)
+  $('notice').hidden=false
+  $('notice').textContent='运行失败 · '+e.message+' · 请刷新重试'
+  console.error(e)
+}
+$('model').onchange=()=>select().catch(fail)
+$('toggle').onclick=()=>pause(!paused)
+$('reset').onclick=reset
+$('follow').onclick=()=>{$('follow').textContent='跟随 · '+((follow=!follow)?'开':'关')}
+window.addEventListener('keydown',e=>{
+  if(loading||e.repeat||e.target.tagName==='SELECT')return
+  if(e.code==='Space'){e.preventDefault();pause(!paused)}
+  if(e.code==='KeyR')reset()
+  if(e.code==='Escape')pause(true)
+  if(e.code==='KeyF')$('follow').click()
+})
+$('model').addEventListener('change',()=> $('model').blur())
+window.addEventListener('blur',()=>pause(true))
+const ray=new T.Raycaster()
+function point(e){ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),cam)}
+canvas.addEventListener('pointerdown',e=>{
+  if(loading||drag||e.button!==0)return
+  point(e)
+  const hit=ray.intersectObjects(meshes,false)[0]
+  if(!hit)return
+  e.stopImmediatePropagation()
+  const id=hit.object.userData.id
+  drag={id,pointer:e.pointerId,local:parts[id].worldToLocal(hit.point.clone()),target:hit.point.clone(),
+    plane:new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new V()),hit.point)}
+  controls.enabled=false
+  canvas.setPointerCapture(e.pointerId)
+  pause(false)
+},true)
+canvas.addEventListener('pointermove',e=>{
+  if(drag?.pointer===e.pointerId){point(e);ray.ray.intersectPlane(drag.plane,drag.target)}
+})
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(drag?.pointer===e.pointerId)release()})
+function appliedPoint(){
+  const {id,local}=drag
+  const q=d.xquat,i=id*4
+  return local.clone().applyQuaternion(new T.Quaternion(q[i+1],q[i+2],q[i+3],q[i])).add(vec(d.xpos,id))
+}
+function step(){
+  d.xfrc_applied.fill(0)
+  if(drag){
+    const p=appliedPoint(),id=drag.id
+    force.subVectors(drag.target,p).multiplyScalar(80)
+    if(drag.last)force.addScaledVector(p.clone().sub(drag.last),-4/.005)
+    force.clampLength(0,30)
+    drag.last=p
+    force.toArray(d.xfrc_applied,id*6)
+    p.sub(vec(d.xipos,id)).cross(force).toArray(d.xfrc_applied,id*6+3)
+  }
+  mj.mj_step(m,d)
+  mj.mj_forward(m,d)
+  tick++
+}
+const tensor=(a,dims)=>new ort.Tensor('float32',a,dims)
+async function control(){
+  history.copyWithin(0,93)
+  let k=837
+  for(let i=0;i<3;i++)history[k++]=-d.xmat[c.root*9+6+i]
+  history.set(d.sensordata.subarray(0,3),k)
+  for(let i=0;i<29;i++)history[k+3+i]=d.qpos[7+i]-c.neutral[i]
+  history.set(d.qvel.subarray(6),k+32)
+  history.set(action,k+61)
+  if(!tick)for(let j=0;j<837;j+=93)history.set(history.subarray(837),j)
+  const output=await session.run({history:tensor(history,[10,93]),memory:tensor(memory,[17,30]),active:tensor(Float32Array.of(tick?1:0),[1])})
+  action=output.action.data
+  memory=output.updated.data
+  d.ctrl.set(c.order.map(i=>c.neutral[i]+c.scale[i]*action[i]))
+  for(let j=0;j<4;j++)step()
+}
+function draw(){
+  for(let i=0;i<parts.length;i++){
+    parts[i].position.fromArray(d.xpos,3*i)
+    const q=d.xquat,k=i*4
+    parts[i].quaternion.set(q[k+1],q[k+2],q[k+3],q[k])
+  }
+  const root=new V(d.qpos[0],d.qpos[1],0)
+  if(follow&&!drag){
+    const delta=root.clone().sub(lastRoot)
+    cam.position.add(delta)
+    controls.target.add(delta)
+  }
+  lastRoot.copy(root)
+  ground.position.copy(root)
+  grid.position.set(Math.round(root.x),Math.round(root.y),.003)
+  sun.position.copy(root).add(new V(3,-2,5))
+  sun.target.position.copy(root)
+  marker.visible=!!drag
+  arrows.forEach(a=>a.visible=false)
+  $('estimate').textContent='—'
+  if(drag){
+    const p=appliedPoint()
+    marker.position.copy(p)
+    let best=Infinity,index
+    c.sites.forEach((id,i)=>{
+      const b=parts[id],dist=new V(...c.local[i]).applyQuaternion(b.quaternion).add(b.position).distanceTo(p)
+      if(dist<best){index=i;best=dist}
+    })
+    const est=vec(memory,index).multiplyScalar(10).applyQuaternion(parts[c.root].quaternion)
+    $('estimate').textContent=est.length().toFixed(1)+' N'
+    ;[force,est].forEach((f,i)=>{
+      const a=arrows[i]
+      if(f.length()<.25)return
+      a.visible=true
+      a.position.copy(p)
+      a.setDirection(f.clone().normalize())
+      a.setLength(f.length()*.016,.05,.032)
+    })
+  }
+  $('part').textContent=drag?c.names[drag.id].replace('_link',''):'未抓取'
+  $('force').textContent=force.length().toFixed(1)+' N'
+  $('time').textContent=(tick*.005).toFixed(2)+' s · '+d.qpos[2].toFixed(2)+' m'
+  $('status').textContent=loading?'加载中':d.qpos[2]<.3?'已倒地 · 按 R 复位':paused?'已暂停':'运行中'
+  controls.update()
+  renderer.render(scene,cam)
+}
+await select()
+let last=performance.now(),budget=0
+async function frame(now){
+  budget=paused?0:Math.min(100,budget+now-last)
+  last=now
+  while(!paused&&budget>=20){await control();budget-=20}
+  draw()
+  requestAnimationFrame(t=>frame(t).catch(fail))
+}
+await frame(last)

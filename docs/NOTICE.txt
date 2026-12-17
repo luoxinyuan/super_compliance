@@ -1,0 +1,8 @@
+Browser distribution
+MuJoCo 4.0.1, Google DeepMind, @mujoco/mujoco, Apache 2.0, lib/mujoco.LICENSE
+ONNX Runtime Web 1.22.0, Microsoft, onnxruntime-web, MIT, lib/ort.LICENSE
+Three.js 0.180.0, three, MIT, lib/three.LICENSE. OrbitControls imports the local module.
+G1 simulation and simplified Unitree visual meshes exported from MJLab
+https://github.com/HybridRobotics/mjlab_research/tree/379c55e88b1dec73f93943e524a879b2ebbf45c5
+lib/mjlab.LICENSE
+Student inference networks exported by interactive/export_page.py from this project.
