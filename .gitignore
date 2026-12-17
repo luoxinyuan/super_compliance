@@ -1,0 +1,16 @@
+/supermimic/
+/mjlab_research/
+/logs/
+/motions/
+/snapshots/
+/wandb/
+/interactive/checks/*.png
+*.log
+*.pt
+*.pth
+*.onnx
+*.mp4
+__pycache__/
+*.pyc
+.venv/
+.env*
