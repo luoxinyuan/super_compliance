@@ -167,7 +167,8 @@ function step(){
     force.clampLength(0,30)
     drag.last=p
     force.toArray(d.xfrc_applied,id*6)
-    p.sub(vec(d.xipos,id)).cross(force).toArray(d.xfrc_applied,id*6+3)
+    // Keep drag.last in world coordinates. Vector3.sub and cross mutate their receiver.
+    p.clone().sub(vec(d.xipos,id)).cross(force).toArray(d.xfrc_applied,id*6+3)
   }
   mj.mj_step(m,d)
   mj.mj_forward(m,d)
