@@ -74,6 +74,7 @@ for(const [body,dark,n,f] of c.meshes){
 const marker=new T.Mesh(new T.SphereGeometry(.019),new T.MeshBasicMaterial({color:0x11c7a7}))
 const arrows=[0xeb6825,0x2177d5].map(color=>new T.ArrowHelper(new V(0,0,1),new V(),1,color))
 scene.add(marker,...arrows)
+let teacher=false
 let paused=true,follow=true,drag=null,session,tick,history,action,memory,loading=true
 const force=new V(),lastRoot=new V()
 function release(){
@@ -106,10 +107,15 @@ async function select(){
   buttons.forEach(b=>b.disabled=true)
   $('notice').hidden=false
   $('notice').textContent='Loading '+$('model').selectedOptions[0].text+'…'
-  const bytes=await (await fetchOK($('model').value+'.onnx')).arrayBuffer()
+  const name=$('model').value
+  const bytes=await (await fetchOK(name+'.onnx')).arrayBuffer()
   const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
   if(session)await session.release()
   session=next
+  teacher=name==='teacher60'
+  $('role').textContent=teacher?'TEACHER':'STUDENT'
+  $('forceLabel').hidden=teacher
+  $('estimate').classList.toggle('site',teacher)
   reset()
   $('notice').hidden=true
   buttons.forEach(b=>b.disabled=false)
@@ -143,7 +149,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(!hit)return
   e.stopImmediatePropagation()
   const id=hit.object.userData.id
-  drag={id,pointer:e.pointerId,local:parts[id].worldToLocal(hit.point.clone()),target:hit.point.clone(),
+  drag={id,site:teacherSite(id,hit.point),pointer:e.pointerId,local:parts[id].worldToLocal(hit.point.clone()),target:hit.point.clone(),
     plane:new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new V()),hit.point)}
   controls.enabled=false
   canvas.setPointerCapture(e.pointerId)
@@ -153,6 +159,21 @@ canvas.addEventListener('pointermove',e=>{
   if(drag?.pointer===e.pointerId){point(e);ray.ray.intersectPlane(drag.plane,drag.target)}
 })
 for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(drag?.pointer===e.pointerId)release()})
+function teacherSite(id,p){
+  // The torso surface can be closer to an elbow than to the upper-back site.
+  const link=c.names[id].replace(/_wrist_(roll|pitch)_/,'_wrist_yaw_')
+                        .replace(/_shoulder_(pitch|yaw)_/,'_shoulder_roll_')
+  const direct=c.sites.findIndex(body=>c.names[body]===link)
+  return direct>=0?direct:nearestSite(p)
+}
+function nearestSite(p){
+    let best=Infinity,index
+    c.sites.forEach((id,i)=>{
+      const b=parts[id],dist=new V(...c.local[i]).applyQuaternion(b.quaternion).add(b.position).distanceTo(p)
+      if(dist<best){index=i;best=dist}
+    })
+    return index
+}
 function appliedPoint(){
   const {id,local}=drag
   const q=d.xquat,i=id*4
@@ -184,11 +205,28 @@ async function control(){
   history.set(d.qvel.subarray(6),k+32)
   history.set(action,k+61)
   if(!tick)for(let j=0;j<837;j+=93)history.set(history.subarray(837),j)
-  const output=await session.run({history:tensor(history,[10,93]),memory:tensor(memory,[17,30]),active:tensor(Float32Array.of(tick?1:0),[1])})
+  const inputs={history:tensor(history,[10,93])}
+  if(teacher)inputs.forces=tensor(memory,[17,30])
+  else{
+    inputs.memory=tensor(memory,[17,30])
+    inputs.active=tensor(Float32Array.of(tick?1:0),[1])
+  }
+  const output=await session.run(inputs)
   action=output.action.data
-  memory=output.updated.data
+  if(!teacher)memory=output.updated.data
   d.ctrl.set(c.order.map(i=>c.neutral[i]+c.scale[i]*action[i]))
   for(let j=0;j<4;j++)step()
+  if(teacher){
+    // Match Guidance.finish: final substep force in the post-step pelvis frame.
+    // Preserve history on release. Each unloaded interval contributes a zero.
+    memory.copyWithin(30,0,480)
+    memory.fill(0,0,30)
+    if(drag){
+      const k=c.root*4,q=d.xquat
+      const inv=new T.Quaternion(q[k+1],q[k+2],q[k+3],q[k]).invert()
+      force.clone().applyQuaternion(inv).toArray(memory,3*drag.site)
+    }
+  }
 }
 function draw(){
   for(let i=0;i<parts.length;i++){
@@ -209,18 +247,20 @@ function draw(){
   sun.target.position.copy(root)
   marker.visible=!!drag
   arrows.forEach(a=>a.visible=false)
-  $('estimate').textContent='—'
+  $('estimate').textContent=teacher?'Ground-truth force':'—'
   if(drag){
     const p=appliedPoint()
     marker.position.copy(p)
-    let best=Infinity,index
-    c.sites.forEach((id,i)=>{
-      const b=parts[id],dist=new V(...c.local[i]).applyQuaternion(b.quaternion).add(b.position).distanceTo(p)
-      if(dist<best){index=i;best=dist}
-    })
-    const est=vec(memory,index).multiplyScalar(10).applyQuaternion(parts[c.root].quaternion)
-    $('estimate').textContent=est.length().toFixed(1)+' N'
-    ;[force,est].forEach((f,i)=>{
+    const shown=[force]
+    if(teacher){
+      const site=c.names[c.sites[drag.site]].replace('_link','').replaceAll('_',' ')
+      $('estimate').textContent='GT input · '+site
+    }else{
+      const est=vec(memory,nearestSite(p)).multiplyScalar(10).applyQuaternion(parts[c.root].quaternion)
+      $('estimate').textContent=est.length().toFixed(1)+' N'
+      shown.push(est)
+    }
+    shown.forEach((f,i)=>{
       const a=arrows[i]
       if(f.length()<.25)return
       a.visible=true
@@ -236,6 +276,7 @@ function draw(){
   controls.update()
   renderer.render(scene,cam)
 }
+if(new URLSearchParams(location.search).get('policy')==='teacher60')$('model').value='teacher60'
 await select()
 let last=performance.now(),budget=0
 async function frame(now){

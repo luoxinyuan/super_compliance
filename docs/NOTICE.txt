@@ -6,3 +6,4 @@ G1 simulation and simplified Unitree visual meshes exported from MJLab
 https://github.com/HybridRobotics/mjlab_research/tree/379c55e88b1dec73f93943e524a879b2ebbf45c5
 lib/mjlab.LICENSE
 Student inference networks exported by interactive/export_page.py from this project.
+Teacher inference network exported by interactive/export_teacher.py from this project.

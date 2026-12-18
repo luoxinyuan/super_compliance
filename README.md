@@ -4,13 +4,15 @@ Force-guided whole-body compliance for the Unitree G1. A Teacher learns motion t
 
 ## [Play in the browser](https://luoxinyuan.github.io/super_compliance/)
 
-Open the link in a recent browser with WebGL 2 and WebAssembly SIMD. No server setup, GPU compute stack or Python environment is needed. The page runs MuJoCo and ONNX Runtime locally. The first visit loads about 50 MB. Choose a fine-tuned Student in the top right (single-GPU 60k by default, single-GPU 12k or dual-GPU 12k). Only the selected model is fetched. Each ONNX file includes its own estimator.
+Open the link in a recent browser with WebGL 2 and WebAssembly SIMD. No server setup, GPU compute stack or Python environment is needed. The page runs MuJoCo and ONNX Runtime locally. The first visit loads about 50 MB. Choose a fine-tuned Student in the top right (single-GPU 60k by default, single-GPU 12k or dual-GPU 12k). Only the selected model is fetched. Each Student includes its own force estimator.
+
+[Open the 60k Teacher](https://luoxinyuan.github.io/super_compliance/?policy=teacher60) or select it from the same menu. The Teacher receives actual applied forces and proprioception. A drag applies force at the exact grab point and uses the matching training channel for that link (including the same wrist or shoulder). For other links it uses the closest of ten training sites. The channel stays fixed until release. The Teacher views previous forces in the pelvis frame. Its panel shows the mapped site and hides the blue estimate arrow. Neither policy uses a motion reference.
 
 Drag a body part to pull it (30 N limit). Release to unload. Drag the background to orbit, scroll to zoom, Space to pause, R to reset and F to follow. Orange shows the applied force and blue shows the nearest site's estimated force. The Student receives proprioception and estimates its own forces, with no mouse force or motion target as policy input.
 
 For a local copy, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` at the repository root and open http://127.0.0.1:8000/ . The self-contained docs folder also works with other static HTTP servers. Opening index.html as a file will not work.
 
-To regenerate the assets from trained checkpoints, install fast-simplification and onnx in the training environment and run `supermimic/.venv/bin/python interactive/export_page.py`. See [runtime credits](docs/NOTICE.txt).
+To regenerate the assets from trained checkpoints, install fast-simplification and onnx in the training environment and run `supermimic/.venv/bin/python interactive/export_page.py`. Export the Teacher separately with `supermimic/.venv/bin/python interactive/export_teacher.py [path/to/actor.pt]`. See [runtime credits](docs/NOTICE.txt).
 
 ## Training setup
 
