@@ -84,7 +84,7 @@ function release(){
 }
 function pause(p){
   paused=p
-  $('toggle').textContent=p?'▶ 开始':'Ⅱ 暂停'
+  $('toggle').textContent=p?'▶ Start':'Ⅱ Pause'
   if(p)release()
 }
 function reset(){
@@ -105,7 +105,7 @@ async function select(){
   const buttons=[$('model'),$('toggle'),$('reset')]
   buttons.forEach(b=>b.disabled=true)
   $('notice').hidden=false
-  $('notice').textContent='正在载入 '+$('model').selectedOptions[0].text+'…'
+  $('notice').textContent='Loading '+$('model').selectedOptions[0].text+'…'
   const bytes=await (await fetchOK($('model').value+'.onnx')).arrayBuffer()
   const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
   if(session)await session.release()
@@ -118,13 +118,13 @@ async function select(){
 function fail(e){
   pause(true)
   $('notice').hidden=false
-  $('notice').textContent='运行失败 · '+e.message+' · 请刷新重试'
+  $('notice').textContent='Simulation error · '+e.message+' · Refresh to retry'
   console.error(e)
 }
 $('model').onchange=()=>select().catch(fail)
 $('toggle').onclick=()=>pause(!paused)
 $('reset').onclick=reset
-$('follow').onclick=()=>{$('follow').textContent='跟随 · '+((follow=!follow)?'开':'关')}
+$('follow').onclick=()=>{$('follow').textContent='Follow · '+((follow=!follow)?'On':'Off')}
 window.addEventListener('keydown',e=>{
   if(loading||e.repeat||e.target.tagName==='SELECT')return
   if(e.code==='Space'){e.preventDefault();pause(!paused)}
@@ -229,10 +229,10 @@ function draw(){
       a.setLength(f.length()*.016,.05,.032)
     })
   }
-  $('part').textContent=drag?c.names[drag.id].replace('_link',''):'未抓取'
+  $('part').textContent=drag?c.names[drag.id].replace('_link','').replaceAll('_',' '):'No point selected'
   $('force').textContent=force.length().toFixed(1)+' N'
   $('time').textContent=(tick*.005).toFixed(2)+' s · '+d.qpos[2].toFixed(2)+' m'
-  $('status').textContent=loading?'加载中':d.qpos[2]<.3?'已倒地 · 按 R 复位':paused?'已暂停':'运行中'
+  $('status').textContent=loading?'Loading…':d.qpos[2]<.3?'Fallen · Press R to reset':paused?'Paused':'Running'
   controls.update()
   renderer.render(scene,cam)
 }
