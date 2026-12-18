@@ -1,4 +1,4 @@
-"""Export just the force-conditioned action path of the 60k Teacher."""
+"""Export just the force-conditioned action path of the 320k Teacher."""
 from pathlib import Path
 import sys
 import torch
@@ -25,8 +25,8 @@ class Teacher(torch.nn.Module):
 
 
 if __name__ == '__main__':
-    checkpoint = Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'logs/proprio10_1217/60k/actor.pt'
+    checkpoint = Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'logs/proprio10_1217/320k/actor.pt'
     teacher = Teacher(checkpoint).eval()
     torch.onnx.export(teacher, (torch.zeros(10,93), torch.zeros(17,30)),
-                      str(ROOT/'docs/teacher60.onnx'), input_names=['history','forces'],
+                      str(ROOT/'docs/teacher320.onnx'), input_names=['history','forces'],
                       output_names=['action'], opset_version=17, dynamo=False)

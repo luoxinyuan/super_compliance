@@ -112,7 +112,7 @@ async function select(){
   const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
   if(session)await session.release()
   session=next
-  teacher=name==='teacher60'
+  teacher=name==='teacher320'
   $('role').textContent=teacher?'TEACHER':'STUDENT'
   $('forceLabel').hidden=teacher
   $('estimate').classList.toggle('site',teacher)
@@ -276,7 +276,7 @@ function draw(){
   controls.update()
   renderer.render(scene,cam)
 }
-if(new URLSearchParams(location.search).get('policy')==='teacher60')$('model').value='teacher60'
+if(['teacher60','teacher320'].includes(new URLSearchParams(location.search).get('policy')))$('model').value='teacher320'
 await select()
 let last=performance.now(),budget=0
 async function frame(now){
