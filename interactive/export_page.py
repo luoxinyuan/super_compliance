@@ -1,16 +1,9 @@
-"""Export the desktop simulation and three estimated-force Students to docs/."""
+"""Export the desktop simulation and estimated-force Students to docs/."""
 from simulation import *
+import sys
 from xml.etree import ElementTree as ET
-import fast_simplification as fs
 out=ROOT/'docs'
 out.mkdir(exist_ok=True)
-s=Simulation('single60')
-m=s.model
-cfg=TrainConfig.from_task('SuperMimic-GenCoord-G1').env
-cfg.scene.num_envs=1
-scene=Scene(cfg.scene,'cpu')
-scene.compile()
-xml=scene.spec.to_xml()
 class Policy(torch.nn.Module):
     def __init__(self,student):
         super().__init__()
@@ -23,8 +16,23 @@ class Policy(torch.nn.Module):
         mem=torch.cat((self.est(h)*active,memory[:16]))
         z=self.encoder(torch.cat((h,mem[[0,1,2,4,8,16]].reshape(1,-1)),1)).tanh()
         return self.decoder(torch.cat((z,h),1)),mem
+def export_student(name,student):
+    torch.onnx.export(Policy(student).eval(),(torch.zeros(10,93),torch.zeros(17,student.force_dim),torch.ones(1)),str(out/(name+'.onnx')),input_names=['history','memory','active'],output_names=['action','updated'],opset_version=17,dynamo=False)
+
+if sys.argv[1:2]==['--ground-student']:
+    export_student('groundStudent60',Student(Path(sys.argv[2])))
+    sys.exit(0)
+
+import fast_simplification as fs
+s=Simulation('single60')
+m=s.model
+cfg=TrainConfig.from_task('SuperMimic-GenCoord-G1').env
+cfg.scene.num_envs=1
+scene=Scene(cfg.scene,'cpu')
+scene.compile()
+xml=scene.spec.to_xml()
 for name,student in s.models.items():
-    torch.onnx.export(Policy(student).eval(),(torch.zeros(10,93),torch.zeros(17,30),torch.ones(1)),str(out/(name+'.onnx')),input_names=['history','memory','active'],output_names=['action','updated'],opset_version=17,dynamo=False)
+    export_student(name,student)
 # Visual meshes are rendered independently. Keep collision geometry and inertias.
 root=ET.fromstring(xml)
 for parent in root.iter():

@@ -122,10 +122,11 @@ async function select(){
   const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
   if(session)await session.release()
   session=next
-  groundPolicy=name==='ground12'||name==='ground30'||name==='ground60'
-  teacher=groundPolicy||name==='teacher320'
+  const groundStudent=name==='groundStudent60'
+  groundPolicy=groundStudent||name==='ground12'||name==='ground30'||name==='ground60'
+  teacher=(groundPolicy&&!groundStudent)||name==='teacher320'
   sites=groundPolicy?[...c.sites,...ankleIds]:c.sites
-  if(name==='ground60')sites.push(...thighIds,torso,torso)
+  if(groundStudent||name==='ground60')sites.push(...thighIds,torso,torso)
   forceDim=3*sites.length
   $('pose').hidden=!groundPolicy
   if(!groundPolicy)$('pose').value='stand'
@@ -236,7 +237,7 @@ async function control(){
   const inputs={history:tensor(history,[10,93])}
   if(teacher)inputs.forces=tensor(memory,[17,forceDim])
   else{
-    inputs.memory=tensor(memory,[17,30])
+    inputs.memory=tensor(memory,[17,forceDim])
     inputs.active=tensor(Float32Array.of(tick?1:0),[1])
   }
   const output=await session.run(inputs)

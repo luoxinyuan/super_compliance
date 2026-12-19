@@ -4,9 +4,11 @@ Force-guided whole-body compliance for the Unitree G1. A Teacher learns motion t
 
 ## [Play in the browser](https://luoxinyuan.github.io/super_compliance/)
 
-Open the link in a recent browser with WebGL 2 and WebAssembly SIMD. No server setup, GPU compute stack or Python environment is needed. The page runs MuJoCo and ONNX Runtime locally. The first visit loads about 50 MB. The top-right menu includes three fine-tuned Students (single-GPU 60k, single-GPU 12k and dual-GPU 12k). Only the selected model is fetched. Each Student includes its own force estimator.
+Open the link in a recent browser with WebGL 2 and WebAssembly SIMD. No server setup, GPU compute stack or Python environment is needed. The page runs MuJoCo and ONNX Runtime locally. The first visit loads about 50 MB. The top-right menu includes three 10-site Students (single-GPU 60k, single-GPU 12k and dual-GPU 12k). Only the selected model is fetched. Each Student includes its own force estimator.
 
 The default [Ground Teacher 60k · 16KP](https://luoxinyuan.github.io/super_compliance/?policy=ground60) was trained from scratch. It adds both thighs, the chest and the abdomen to the 12-site layout. Drag the torso to guide the nearest of the chest, abdomen and upper back. Try [starting on the floor](https://luoxinyuan.github.io/super_compliance/?policy=ground60&pose=supine) and lifting an ankle.
+
+[Ground Student · 16KP](https://luoxinyuan.github.io/super_compliance/?policy=groundStudent60) uses the 60k Ground Teacher, 12k force-estimator updates, 3k distillation steps and 6k RL fine-tuning steps. It estimates forces from proprioception, including in the floor poses. The mouse only applies force through MuJoCo. Use the menu to compare it with the default Teacher. To export the Student, run `supermimic/.venv/bin/python interactive/export_page.py --ground-student ground16/student60/ft/step_06000`.
 
 [Ground Teacher 12k](https://luoxinyuan.github.io/super_compliance/?policy=ground12) and [Ground Teacher 30k](https://luoxinyuan.github.io/super_compliance/?policy=ground30) are two checkpoints of the same force-guided run initialized from the 320k Teacher. Both include two additional ankle channels. Choose Standing, [On back](https://luoxinyuan.github.io/super_compliance/?policy=ground60&pose=supine) or Face down in the footer. Changing pose resets and pauses the simulation. Reset view recenters the camera on a low pose. Try pulling a wrist or ankle. The robot can remain on the floor without an automatic reset.
 

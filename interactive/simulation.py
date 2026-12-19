@@ -20,9 +20,12 @@ class Student:
         weights=load('student.pt')
         assert weights['alpha'].item()==1.
         self.norm=EmpiricalNormalization(93)
-        self.encoder=build_mlp(1110,(512,512,256),32)
+        width=weights['force_encoder.0.weight'].shape[1]
+        assert width in (1110,1218)
+        self.force_dim=(width-930)//6
+        self.encoder=build_mlp(width,(512,512,256),32)
         self.decoder=build_mlp(962,(2048,1024,512,256),29)
-        self.est=build_mlp(930,(512,256),30)
+        self.est=build_mlp(930,(512,256),self.force_dim)
         self.est.load_state_dict(load('estimator.pt'))
         for name,net in [('obs_normalizer',self.norm),('force_encoder',self.encoder),('decoder',self.decoder)]:
             net.load_state_dict({k[len(name)+1:]:v for k,v in weights.items() if k.startswith(name+'.')})
@@ -32,7 +35,7 @@ class Student:
 
     def reset(self):
         self.history=None
-        self.memory=torch.zeros(17,30)
+        self.memory=torch.zeros(17,self.force_dim)
 
     @torch.inference_mode()
     def act(self,sensor):
@@ -44,7 +47,7 @@ class Student:
             self.memory=torch.cat((self.est(h),self.memory[:-1]))
         prompt=self.memory[[0,1,2,4,8,16]].reshape(1,-1)
         z=self.encoder(torch.cat((h,prompt),1)).tanh()
-        return self.decoder(torch.cat((z,h),1))[0].numpy(),self.memory[0].reshape(10,3).numpy()*10
+        return self.decoder(torch.cat((z,h),1))[0].numpy(),self.memory[0].reshape(-1,3).numpy()*10
 
 class Simulation:
     def __init__(self,policy):
