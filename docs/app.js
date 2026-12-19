@@ -13,6 +13,10 @@ async function fetchOK(path){
 const [mj,c,bin]=await Promise.all([load(),fetchOK('g1.json').then(r=>r.json()),fetchOK('g1.bin').then(r=>r.arrayBuffer())])
 const poses=await (await fetchOK('ground-poses.json')).json()
 const ankleIds=['left','right'].map(side=>c.names.indexOf(side+'_ankle_roll_link'))
+const thighIds=['left','right'].map(side=>c.names.indexOf(side+'_hip_yaw_link'))
+const torso=c.names.indexOf('torso_link')
+const offsets=[...c.local,[0,0,0],[0,0,0],[-.03,0,-.10],[-.03,0,-.10],[.08,0,.19],[.07,0,.065]]
+const siteLabels={3:'upper back',12:'left thigh',13:'right thigh',14:'chest',15:'abdomen'}
 let groundPolicy=false,sites=c.sites,forceDim=30
 const m=mj.MjModel.from_xml_string(c.xml), d=new mj.MjData(m)
 const V=T.Vector3, vec=(arr,i)=>new V().fromArray(arr,i*3)
@@ -118,9 +122,10 @@ async function select(){
   const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
   if(session)await session.release()
   session=next
-  groundPolicy=name==='ground12'||name==='ground30'
+  groundPolicy=name==='ground12'||name==='ground30'||name==='ground60'
   teacher=groundPolicy||name==='teacher320'
   sites=groundPolicy?[...c.sites,...ankleIds]:c.sites
+  if(name==='ground60')sites.push(...thighIds,torso,torso)
   forceDim=3*sites.length
   $('pose').hidden=!groundPolicy
   if(!groundPolicy)$('pose').value='stand'
@@ -176,6 +181,10 @@ function teacherSite(id,p){
   const link=c.names[id].replace(/_wrist_(roll|pitch)_/,'_wrist_yaw_')
                         .replace(/_shoulder_(pitch|yaw)_/,'_shoulder_roll_')
                         .replace(/_ankle_pitch_/,'_ankle_roll_')
+  if(sites.length===16){
+    if(id===torso||link.startsWith('waist_'))return nearestSite(p,[3,14,15])
+    if(link.includes('_hip_'))return link.startsWith('left_')?12:13
+  }
   // The shin mesh belongs to the knee link all the way down to the ankle.
   if(groundPolicy&&link.endsWith('_knee_link')){
     const knee=sites.indexOf(id),ankle=knee+2
@@ -184,10 +193,11 @@ function teacherSite(id,p){
   const direct=sites.findIndex(body=>c.names[body]===link)
   return direct>=0?direct:nearestSite(p)
 }
-function nearestSite(p){
+function nearestSite(p,allowed){
     let best=Infinity,index
     sites.forEach((id,i)=>{
-      const b=parts[id],dist=new V(...(c.local[i]??[0,0,0])).applyQuaternion(b.quaternion).add(b.position).distanceTo(p)
+      if(allowed&&!allowed.includes(i))return
+      const b=parts[id],dist=new V(...offsets[i]).applyQuaternion(b.quaternion).add(b.position).distanceTo(p)
       if(dist<best){index=i;best=dist}
     })
     return index
@@ -271,7 +281,7 @@ function draw(){
     marker.position.copy(p)
     const shown=[force]
     if(teacher){
-      const site=c.names[sites[drag.site]].replace('_link','').replaceAll('_',' ')
+      const site=siteLabels[drag.site]??c.names[sites[drag.site]].replace('_link','').replaceAll('_',' ')
       $('estimate').textContent='GT input · '+site
     }else{
       const est=vec(memory,nearestSite(p)).multiplyScalar(10).applyQuaternion(parts[c.root].quaternion)
