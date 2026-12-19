@@ -1,18 +1,20 @@
 # super_compliance
 
-Force-guided whole-body compliance for the Unitree G1. A Teacher learns motion tracking from synthesized forces at up to three of ten body sites. The Student estimates forces from proprioception, learns from the Teacher, and is fine-tuned with reinforcement learning. At inference, it needs no motion reference or external force sensor.
+Force-guided whole-body compliance for the Unitree G1. A Teacher learns motion tracking from synthesized forces at up to three body sites at a time. The Student estimates forces from proprioception, learns from the Teacher, and is fine-tuned with reinforcement learning. At inference, it needs no motion reference or external force sensor.
 
 ## [Play in the browser](https://luoxinyuan.github.io/super_compliance/)
 
-Open the link in a recent browser with WebGL 2 and WebAssembly SIMD. No server setup, GPU compute stack or Python environment is needed. The page runs MuJoCo and ONNX Runtime locally. The first visit loads about 50 MB. Choose a fine-tuned Student in the top right (single-GPU 60k by default, single-GPU 12k or dual-GPU 12k). Only the selected model is fetched. Each Student includes its own force estimator.
+Open the link in a recent browser with WebGL 2 and WebAssembly SIMD. No server setup, GPU compute stack or Python environment is needed. The page runs MuJoCo and ONNX Runtime locally. The first visit loads about 50 MB. The top-right menu includes three fine-tuned Students (single-GPU 60k, single-GPU 12k and dual-GPU 12k). Only the selected model is fetched. Each Student includes its own force estimator.
 
-[Open the 320k Teacher](https://luoxinyuan.github.io/super_compliance/?policy=teacher320) or select it from the same menu. The Teacher receives actual applied forces and proprioception. A drag applies force at the exact grab point and uses the matching training channel for that link (including the same wrist or shoulder). For other links it uses the closest of ten training sites. The channel stays fixed until release. The Teacher views previous forces in the pelvis frame. Its panel shows the mapped site and hides the blue estimate arrow. Neither policy uses a motion reference.
+The default [Ground Teacher 12k](https://luoxinyuan.github.io/super_compliance/?policy=ground12) and [Ground Teacher 30k](https://luoxinyuan.github.io/super_compliance/?policy=ground30) are two checkpoints of the same force-guided run initialized from the 320k Teacher. Both include two additional ankle channels. Choose Standing, [On back](https://luoxinyuan.github.io/super_compliance/?policy=ground12&pose=supine) or Face down in the footer. Changing pose resets and pauses the simulation. Reset view recenters the camera on a low pose. Try pulling a wrist or ankle. The robot can remain on the floor without an automatic reset.
+
+[Open the 320k Teacher](https://luoxinyuan.github.io/super_compliance/?policy=teacher320) or select it from the same menu. The Teacher receives actual applied forces and proprioception. A drag applies force at the exact grab point and uses the matching training channel for that link (including the same wrist or shoulder). For other links it uses the closest training site. The channel stays fixed until release. The Teacher views previous forces in the pelvis frame. Its panel shows the mapped site and hides the blue estimate arrow. Neither policy uses a motion reference.
 
 Drag a body part to pull it (30 N limit). Release to unload. Drag the background to orbit, scroll to zoom, Space to pause, R to reset and F to follow. Orange shows the applied force and blue shows the nearest site's estimated force. The Student receives proprioception and estimates its own forces, with no mouse force or motion target as policy input.
 
 For a local copy, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs` at the repository root and open http://127.0.0.1:8000/ . The self-contained docs folder also works with other static HTTP servers. Opening index.html as a file will not work.
 
-To regenerate the assets from trained checkpoints, install fast-simplification and onnx in the training environment and run `supermimic/.venv/bin/python interactive/export_page.py`. Export the Teacher separately with `supermimic/.venv/bin/python interactive/export_teacher.py [path/to/actor.pt]`. See [runtime credits](docs/NOTICE.txt).
+To regenerate the assets from trained checkpoints, install fast-simplification and onnx in the training environment and run `supermimic/.venv/bin/python interactive/export_page.py`. Export the Teacher separately with `supermimic/.venv/bin/python interactive/export_teacher.py [path/to/actor.pt] [docs/output.onnx]`. See [runtime credits](docs/NOTICE.txt).
 
 ## Training setup
 

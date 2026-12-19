@@ -11,6 +11,9 @@ async function fetchOK(path){
   return r
 }
 const [mj,c,bin]=await Promise.all([load(),fetchOK('g1.json').then(r=>r.json()),fetchOK('g1.bin').then(r=>r.arrayBuffer())])
+const poses=await (await fetchOK('ground-poses.json')).json()
+const ankleIds=['left','right'].map(side=>c.names.indexOf(side+'_ankle_roll_link'))
+let groundPolicy=false,sites=c.sites,forceDim=30
 const m=mj.MjModel.from_xml_string(c.xml), d=new mj.MjData(m)
 const V=T.Vector3, vec=(arr,i)=>new V().fromArray(arr,i*3)
 const canvas=$('view'), renderer=new T.WebGLRenderer({canvas,antialias:true})
@@ -27,8 +30,9 @@ controls.maxPolarAngle=1.54
 controls.minDistance=.6
 controls.maxDistance=9
 function home(){
-  controls.target.set(d.qpos[0],d.qpos[1],.73)
-  cam.position.copy(controls.target).add(new V(3.08,-1.97,.73))
+  const low=groundPolicy&&d.qpos[2]<.4
+  controls.target.set(d.qpos[0],d.qpos[1],low ? .21 : .73)
+  cam.position.copy(controls.target).add(low?new V(.65,-2.9,1.95):new V(3.08,-1.97,.73))
   controls.update()
 }
 $('home').onclick=home
@@ -91,19 +95,21 @@ function pause(p){
 function reset(){
   pause(true)
   mj.mj_resetDataKeyframe(m,d,0)
-  d.ctrl.set(c.order.map(i=>c.neutral[i]))
+  const pose=groundPolicy&&poses[$('pose').value]
+  if(pose)d.qpos.set(pose)
+  d.ctrl.set(c.order.map(i=>pose?pose[7+i]:c.neutral[i]))
   mj.mj_forward(m,d)
   tick=0
   history=new Float32Array(930)
   action=new Float32Array(29)
-  memory=new Float32Array(510)
+  memory=new Float32Array(17*forceDim)
   lastRoot.set(d.qpos[0],d.qpos[1],0)
   home()
 }
 async function select(){
   loading=true
   pause(true)
-  const buttons=[$('model'),$('toggle'),$('reset')]
+  const buttons=[$('model'),$('pose'),$('toggle'),$('reset')]
   buttons.forEach(b=>b.disabled=true)
   $('notice').hidden=false
   $('notice').textContent='Loading '+$('model').selectedOptions[0].text+'…'
@@ -112,7 +118,12 @@ async function select(){
   const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
   if(session)await session.release()
   session=next
-  teacher=name==='teacher320'
+  groundPolicy=name==='ground12'||name==='ground30'
+  teacher=groundPolicy||name==='teacher320'
+  sites=groundPolicy?[...c.sites,...ankleIds]:c.sites
+  forceDim=3*sites.length
+  $('pose').hidden=!groundPolicy
+  if(!groundPolicy)$('pose').value='stand'
   $('role').textContent=teacher?'TEACHER':'STUDENT'
   $('forceLabel').hidden=teacher
   $('estimate').classList.toggle('site',teacher)
@@ -130,6 +141,7 @@ function fail(e){
 $('model').onchange=()=>select().catch(fail)
 $('toggle').onclick=()=>pause(!paused)
 $('reset').onclick=reset
+$('pose').onchange=()=>{reset();$('pose').blur()}
 $('follow').onclick=()=>{$('follow').textContent='Follow · '+((follow=!follow)?'On':'Off')}
 window.addEventListener('keydown',e=>{
   if(loading||e.repeat||e.target.tagName==='SELECT')return
@@ -163,13 +175,19 @@ function teacherSite(id,p){
   // The torso surface can be closer to an elbow than to the upper-back site.
   const link=c.names[id].replace(/_wrist_(roll|pitch)_/,'_wrist_yaw_')
                         .replace(/_shoulder_(pitch|yaw)_/,'_shoulder_roll_')
-  const direct=c.sites.findIndex(body=>c.names[body]===link)
+                        .replace(/_ankle_pitch_/,'_ankle_roll_')
+  // The shin mesh belongs to the knee link all the way down to the ankle.
+  if(groundPolicy&&link.endsWith('_knee_link')){
+    const knee=sites.indexOf(id),ankle=knee+2
+    return p.distanceToSquared(parts[sites[ankle]].position)<p.distanceToSquared(parts[id].position)?ankle:knee
+  }
+  const direct=sites.findIndex(body=>c.names[body]===link)
   return direct>=0?direct:nearestSite(p)
 }
 function nearestSite(p){
     let best=Infinity,index
-    c.sites.forEach((id,i)=>{
-      const b=parts[id],dist=new V(...c.local[i]).applyQuaternion(b.quaternion).add(b.position).distanceTo(p)
+    sites.forEach((id,i)=>{
+      const b=parts[id],dist=new V(...(c.local[i]??[0,0,0])).applyQuaternion(b.quaternion).add(b.position).distanceTo(p)
       if(dist<best){index=i;best=dist}
     })
     return index
@@ -206,7 +224,7 @@ async function control(){
   history.set(action,k+61)
   if(!tick)for(let j=0;j<837;j+=93)history.set(history.subarray(837),j)
   const inputs={history:tensor(history,[10,93])}
-  if(teacher)inputs.forces=tensor(memory,[17,30])
+  if(teacher)inputs.forces=tensor(memory,[17,forceDim])
   else{
     inputs.memory=tensor(memory,[17,30])
     inputs.active=tensor(Float32Array.of(tick?1:0),[1])
@@ -219,8 +237,8 @@ async function control(){
   if(teacher){
     // Match Guidance.finish: final substep force in the post-step pelvis frame.
     // Preserve history on release. Each unloaded interval contributes a zero.
-    memory.copyWithin(30,0,480)
-    memory.fill(0,0,30)
+    memory.copyWithin(forceDim,0,memory.length-forceDim)
+    memory.fill(0,0,forceDim)
     if(drag){
       const k=c.root*4,q=d.xquat
       const inv=new T.Quaternion(q[k+1],q[k+2],q[k+3],q[k]).invert()
@@ -253,7 +271,7 @@ function draw(){
     marker.position.copy(p)
     const shown=[force]
     if(teacher){
-      const site=c.names[c.sites[drag.site]].replace('_link','').replaceAll('_',' ')
+      const site=c.names[sites[drag.site]].replace('_link','').replaceAll('_',' ')
       $('estimate').textContent='GT input · '+site
     }else{
       const est=vec(memory,nearestSite(p)).multiplyScalar(10).applyQuaternion(parts[c.root].quaternion)
@@ -272,11 +290,15 @@ function draw(){
   $('part').textContent=drag?c.names[drag.id].replace('_link','').replaceAll('_',' '):'No point selected'
   $('force').textContent=force.length().toFixed(1)+' N'
   $('time').textContent=(tick*.005).toFixed(2)+' s · '+d.qpos[2].toFixed(2)+' m'
-  $('status').textContent=loading?'Loading…':d.qpos[2]<.3?'Fallen · Press R to reset':paused?'Paused':'Running'
+  $('status').textContent=loading?'Loading…':!groundPolicy&&d.qpos[2]<.3?'Fallen · Press R to reset':paused?'Paused':'Running'
   controls.update()
   renderer.render(scene,cam)
 }
-if(['teacher60','teacher320'].includes(new URLSearchParams(location.search).get('policy')))$('model').value='teacher320'
+const query=new URLSearchParams(location.search)
+const policy=query.get('policy')
+if(policy==='teacher60')$('model').value='teacher320'
+else if([...$('model').options].some(o=>o.value===policy))$('model').value=policy
+if(Object.hasOwn(poses,query.get('pose')))$('pose').value=query.get('pose')
 await select()
 let last=performance.now(),budget=0
 async function frame(now){

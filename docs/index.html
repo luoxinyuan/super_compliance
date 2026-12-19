@@ -9,13 +9,13 @@
 </style>
 <main><canvas id="view"></canvas>
 <header><div><strong>G1 / Whole-body compliance</strong><small>MUJOCO &nbsp; · &nbsp; <span id="role">STUDENT</span> &nbsp; / &nbsp; 50 Hz</small></div>
-<select id="model" aria-label="Policy" disabled><option value="single60">Student · 60k · 1 GPU</option><option value="single12">Student · 12k · 1 GPU</option><option value="dual12">Student · 12k · 2 GPUs</option><option value="teacher320">Teacher · 320k · 1 GPU</option></select></header>
+<select id="model" aria-label="Policy" disabled><option value="ground12">Ground Teacher · 12k</option><option value="ground30">Ground Teacher · 30k</option><option value="single60">Student · 60k · 1 GPU</option><option value="single12">Student · 12k · 1 GPU</option><option value="dual12">Student · 12k · 2 GPUs</option><option value="teacher320">Teacher · 320k · 1 GPU</option></select></header>
 <div class="meter"><span id="status">Loading…</span><hr style="border:0;border-top:1px solid #dae5e4">
 <i style="background:#eb6825"></i>Applied force<b id="force">0.0 N</b>
 <span id="forceLabel"><i style="background:#2177d5"></i>Estimate at nearest site</span><b id="estimate">—</b>
 <small id="part">No point selected</small><small id="time"></small></div>
 <div id="notice">Loading MuJoCo and policy…</div>
-<footer><button id="toggle" disabled>▶ Start</button><button id="reset" disabled>Reset (R)</button><button id="follow">Follow · On</button><button id="home">Reset view</button>
+<footer><select id="pose" aria-label="Starting pose" title="Reset to pose" disabled><option value="stand">Standing</option><option value="supine">On back</option><option value="prone">Face down</option></select><button id="toggle" disabled>▶ Start</button><button id="reset" disabled>Reset (R)</button><button id="follow">Follow · On</button><button id="home">Reset view</button>
 <div class="hint">Drag the robot to apply force · Right-drag or drag the background to orbit · Scroll to zoom · Space to pause or resume</div></footer></main>
-<script type="module">import('./app.js?v=5').catch(e=>{document.querySelector('#notice').textContent='Failed to load · '+e.message;console.error(e)})</script>
+<script type="module">import('./app.js?v=6').catch(e=>{document.querySelector('#notice').textContent='Failed to load · '+e.message;console.error(e)})</script>
 </html>
