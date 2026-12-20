@@ -123,10 +123,10 @@ async function select(){
   if(session)await session.release()
   session=next
   const groundStudent=name==='groundStudent60'
-  groundPolicy=groundStudent||name==='ground12'||name==='ground30'||name==='ground60'
+  groundPolicy=groundStudent||name==='ground12'||name==='ground30'||name==='ground60'||name==='groundTeacher320'
   teacher=(groundPolicy&&!groundStudent)||name==='teacher320'
   sites=groundPolicy?[...c.sites,...ankleIds]:c.sites
-  if(groundStudent||name==='ground60')sites.push(...thighIds,torso,torso)
+  if(groundStudent||name==='ground60'||name==='groundTeacher320')sites.push(...thighIds,torso,torso)
   forceDim=3*sites.length
   $('pose').hidden=!groundPolicy
   if(!groundPolicy)$('pose').value='stand'
