@@ -1,0 +1,153 @@
+<mujoco model="silver35">
+  <compiler angle="radian" autolimits="true" />
+  <option timestep="0.005" integrator="implicitfast" cone="pyramidal" solver="Newton" iterations="10" ls_iterations="20" ccd_iterations="50" />
+  <worldbody>
+    <body name="pelvis" pos="0 0 0.8243326">
+      <freejoint name="floating_base_joint" />
+      <geom name="pelvis_collision" type="capsule" size="0.075" fromto="0 -0.055 0.019 0 0.055 0.019" mass="5.3" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+      <site name="imu_in_pelvis" size=".01" />
+      <body name="left_hip_yaw_link" pos="0 0.0642322 0">
+        <joint name="left_hip_pitch_joint" axis="0 1 0" range="-2.65 1.25" armature="0.01017752004132231" />
+        <joint name="left_hip_roll_joint" axis="1 0 0" range="-0.58 1.45" armature="0.025101924999999997" />
+        <joint name="left_hip_yaw_joint" axis="0 0 1" range="-1.45 1.45" armature="0.01017752004132231" />
+        <geom name="left_hip_yaw_link_collision" type="capsule" size="0.054" fromto="0 0 -0.045 0 0 -0.3166769" mass="3.9" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+        <body name="left_knee_link" pos="0 0 -0.3516769">
+          <joint name="left_knee_joint" axis="0 1 0" range="-0.06 2.84" armature="0.025101924999999997" />
+          <geom name="left_knee_link_collision" type="capsule" size="0.041" fromto="0 0 -0.006 0 0 -0.3496557" mass="2.0" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+          <body name="left_ankle_roll_link" pos="0 0 -0.3896557">
+            <joint name="left_ankle_pitch_joint" axis="0 1 0" range="-1.03 0.94" armature="0.00721945" />
+            <joint name="left_ankle_roll_joint" axis="1 0 0" range="-0.58 0.58" armature="0.00721945" />
+            <geom type="sphere" name="left_foot1_collision" size=".023" mass=".105" pos="-0.044 -0.022 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="left_foot2_collision" size=".023" mass=".105" pos="-0.044 0.022 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="left_foot3_collision" size=".023" mass=".105" pos="0.038 0 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="left_foot4_collision" size=".023" mass=".105" pos="0.089 -0.026 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="left_foot5_collision" size=".023" mass=".105" pos="0.089 0.026 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="left_foot6_collision" size=".023" mass=".105" pos="0.13 -0.022 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="left_foot7_collision" size=".023" mass=".105" pos="0.13 0.022 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <site name="left_foot" pos="0.04 0 -0.0934529" size=".01" />
+          </body>
+        </body>
+      </body>
+      <body name="right_hip_yaw_link" pos="0 -0.0642322 0">
+        <joint name="right_hip_pitch_joint" axis="0 1 0" range="-2.65 1.25" armature="0.01017752004132231" />
+        <joint name="right_hip_roll_joint" axis="1 0 0" range="-1.45 0.58" armature="0.025101924999999997" />
+        <joint name="right_hip_yaw_joint" axis="0 0 1" range="-1.45 1.45" armature="0.01017752004132231" />
+        <geom name="right_hip_yaw_link_collision" type="capsule" size="0.054" fromto="0 0 -0.045 0 0 -0.3166769" mass="3.9" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+        <body name="right_knee_link" pos="0 0 -0.3516769">
+          <joint name="right_knee_joint" axis="0 1 0" range="-0.06 2.84" armature="0.025101924999999997" />
+          <geom name="right_knee_link_collision" type="capsule" size="0.041" fromto="0 0 -0.006 0 0 -0.3496557" mass="2.0" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+          <body name="right_ankle_roll_link" pos="0 0 -0.3896557">
+            <joint name="right_ankle_pitch_joint" axis="0 1 0" range="-1.03 0.94" armature="0.00721945" />
+            <joint name="right_ankle_roll_joint" axis="1 0 0" range="-0.58 0.58" armature="0.00721945" />
+            <geom type="sphere" name="right_foot1_collision" size=".023" mass=".105" pos="-0.044 -0.022 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="right_foot2_collision" size=".023" mass=".105" pos="-0.044 0.022 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="right_foot3_collision" size=".023" mass=".105" pos="0.038 0 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="right_foot4_collision" size=".023" mass=".105" pos="0.089 -0.026 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="right_foot5_collision" size=".023" mass=".105" pos="0.089 0.026 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="right_foot6_collision" size=".023" mass=".105" pos="0.13 -0.022 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <geom type="sphere" name="right_foot7_collision" size=".023" mass=".105" pos="0.13 0.022 -0.0704529" friction="0.6 0.005 0.0001" condim="3" contype="1" conaffinity="1" priority="1" />
+            <site name="right_foot" pos="0.04 0 -0.0934529" size=".01" />
+          </body>
+        </body>
+      </body>
+      <body name="spine_link" pos="0 0 0.0901608">
+        <joint name="waist_yaw_joint" axis="0 0 1" range="-0.88 0.88" armature="0.01017752004132231" />
+        <joint name="waist_roll_joint" axis="1 0 0" range="-0.58 0.58" armature="0.00721945" />
+        <joint name="waist_pitch_joint" axis="0 1 0" range="-0.62 1.08" armature="0.00721945" />
+        <geom name="spine_link_collision" type="capsule" size="0.067" fromto="0 0 0.005 0 0 0.105" mass="2.7" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+        <body name="torso_link" pos="0 0 0.1477346">
+          <joint name="chest_yaw_joint" axis="0 0 1" range="-0.67 0.67" armature="0.02" />
+          <joint name="chest_roll_joint" axis="1 0 0" range="-0.46 0.46" armature="0.02" />
+          <joint name="chest_pitch_joint" axis="0 1 0" range="-0.48 0.68" armature="0.02" />
+          <geom name="torso_link_collision" type="capsule" size="0.077" fromto="0 -0.057 0.059 0 0.057 0.059" mass="5.8" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+          <body name="head_link" pos="0 0 0.1428163">
+            <joint name="neck_yaw_joint" axis="0 0 1" range="-1.4 1.4" armature="0.012" />
+            <joint name="neck_roll_joint" axis="1 0 0" range="-0.55 0.55" armature="0.012" />
+            <joint name="neck_pitch_joint" axis="0 1 0" range="-0.78 0.92" armature="0.012" />
+            <geom name="head_link_collision" type="capsule" size="0.101" fromto="0.009 0 0.088 0.009 0 0.163" mass="3.4" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+          </body>
+          <body name="left_shoulder_roll_link" pos="0 0.0899676 0.1048561">
+            <joint name="left_shoulder_pitch_joint" axis="0 1 0" range="-3.14 2.8" armature="0.003609725" />
+            <joint name="left_shoulder_roll_joint" axis="1 0 0" range="-1.55 1.55" armature="0.003609725" />
+            <joint name="left_shoulder_yaw_joint" axis="0 0 1" range="-2.95 2.95" armature="0.003609725" />
+            <geom name="left_shoulder_roll_link_collision" type="capsule" size="0.034" fromto="0 0 -0.014 0 0 -0.1966486" mass="1.15" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+            <body name="left_elbow_link" pos="0 0 -0.2116486">
+              <joint name="left_elbow_joint" axis="0 1 0" range="-2.72 0.09" armature="0.003609725" />
+              <geom name="left_elbow_link_collision" type="capsule" size="0.03" fromto="0 0 -0.008 0 0 -0.1772656" mass="0.82" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+              <body name="left_wrist_yaw_link" pos="0 0 -0.1952656">
+                <joint name="left_wrist_yaw_joint" axis="0 0 1" range="-1.7 1.7" armature="0.00425" />
+                <joint name="left_wrist_roll_joint" axis="1 0 0" range="-0.8 0.8" armature="0.003609725" />
+                <joint name="left_wrist_pitch_joint" axis="0 1 0" range="-1.22 1.22" armature="0.00425" />
+                <geom name="left_wrist_yaw_link_collision" type="capsule" size="0.03" fromto="0 0 -0.015 0 0 -0.103" mass="0.36" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+              </body>
+            </body>
+          </body>
+          <body name="right_shoulder_roll_link" pos="0 -0.0899676 0.1048561">
+            <joint name="right_shoulder_pitch_joint" axis="0 1 0" range="-3.14 2.8" armature="0.003609725" />
+            <joint name="right_shoulder_roll_joint" axis="1 0 0" range="-1.55 1.55" armature="0.003609725" />
+            <joint name="right_shoulder_yaw_joint" axis="0 0 1" range="-2.95 2.95" armature="0.003609725" />
+            <geom name="right_shoulder_roll_link_collision" type="capsule" size="0.034" fromto="0 0 -0.014 0 0 -0.1966486" mass="1.15" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+            <body name="right_elbow_link" pos="0 0 -0.2116486">
+              <joint name="right_elbow_joint" axis="0 1 0" range="-2.72 0.09" armature="0.003609725" />
+              <geom name="right_elbow_link_collision" type="capsule" size="0.03" fromto="0 0 -0.008 0 0 -0.1772656" mass="0.82" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+              <body name="right_wrist_yaw_link" pos="0 0 -0.1952656">
+                <joint name="right_wrist_yaw_joint" axis="0 0 1" range="-1.7 1.7" armature="0.00425" />
+                <joint name="right_wrist_roll_joint" axis="1 0 0" range="-0.8 0.8" armature="0.003609725" />
+                <joint name="right_wrist_pitch_joint" axis="0 1 0" range="-1.22 1.22" armature="0.00425" />
+                <geom name="right_wrist_yaw_link_collision" type="capsule" size="0.03" fromto="0 0 -0.015 0 0 -0.103" mass="0.36" contype="1" conaffinity="1" priority="0" condim="1" friction="1.0 0.005 0.0001" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <geom name="floor" type="plane" size="0 0 0.1" rgba="0.25 0.29 0.35 1" />
+  </worldbody>
+  <sensor>
+    <gyro name="imu_ang_vel" site="imu_in_pelvis" />
+    <velocimeter name="imu_lin_vel" site="imu_in_pelvis" />
+    <accelerometer name="imu_lin_acc" site="imu_in_pelvis" />
+    <framezaxis name="imu_upvector" objtype="body" objname="world" reftype="site" refname="imu_in_pelvis" />
+    <subtreeangmom name="root_angmom" body="pelvis" />
+  </sensor>
+  <actuator>
+    <position name="left_shoulder_pitch_joint" joint="left_shoulder_pitch_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-4.894309255693469 4.554309255693469" forcerange="-25.0 25.0" />
+    <position name="left_shoulder_roll_joint" joint="left_shoulder_roll_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-3.304309255693469 3.304309255693469" forcerange="-25.0 25.0" />
+    <position name="left_shoulder_yaw_joint" joint="left_shoulder_yaw_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-4.704309255693469 4.704309255693469" forcerange="-25.0 25.0" />
+    <position name="left_elbow_joint" joint="left_elbow_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-4.474309255693469 1.844309255693469" forcerange="-25.0 25.0" />
+    <position name="left_wrist_roll_joint" joint="left_wrist_roll_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-2.554309255693469 2.554309255693469" forcerange="-25.0 25.0" />
+    <position name="right_shoulder_pitch_joint" joint="right_shoulder_pitch_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-4.894309255693469 4.554309255693469" forcerange="-25.0 25.0" />
+    <position name="right_shoulder_roll_joint" joint="right_shoulder_roll_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-3.304309255693469 3.304309255693469" forcerange="-25.0 25.0" />
+    <position name="right_shoulder_yaw_joint" joint="right_shoulder_yaw_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-4.704309255693469 4.704309255693469" forcerange="-25.0 25.0" />
+    <position name="right_elbow_joint" joint="right_elbow_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-4.474309255693469 1.844309255693469" forcerange="-25.0 25.0" />
+    <position name="right_wrist_roll_joint" joint="right_wrist_roll_joint" kp="14.25062309787429" kv="0.907222843292423" ctrllimited="false" ctrlrange="-2.554309255693469 2.554309255693469" forcerange="-25.0 25.0" />
+    <position name="left_hip_pitch_joint" joint="left_hip_pitch_joint" kp="40.17923863450712" kv="2.557889775413375" ctrllimited="false" ctrlrange="-4.840185851964427 3.440185851964427" forcerange="-88.0 88.0" />
+    <position name="left_hip_yaw_joint" joint="left_hip_yaw_joint" kp="40.17923863450712" kv="2.557889775413375" ctrllimited="false" ctrlrange="-3.640185851964427 3.640185851964427" forcerange="-88.0 88.0" />
+    <position name="right_hip_pitch_joint" joint="right_hip_pitch_joint" kp="40.17923863450712" kv="2.557889775413375" ctrllimited="false" ctrlrange="-4.840185851964427 3.440185851964427" forcerange="-88.0 88.0" />
+    <position name="right_hip_yaw_joint" joint="right_hip_yaw_joint" kp="40.17923863450712" kv="2.557889775413375" ctrllimited="false" ctrlrange="-3.640185851964427 3.640185851964427" forcerange="-88.0 88.0" />
+    <position name="waist_yaw_joint" joint="waist_yaw_joint" kp="40.17923863450712" kv="2.557889775413375" ctrllimited="false" ctrlrange="-3.070185851964427 3.070185851964427" forcerange="-88.0 88.0" />
+    <position name="left_hip_roll_joint" joint="left_hip_roll_joint" kp="99.09842777666111" kv="6.308801853496639" ctrllimited="false" ctrlrange="-1.9826458655152974 2.8526458655152975" forcerange="-139.0 139.0" />
+    <position name="left_knee_joint" joint="left_knee_joint" kp="99.09842777666111" kv="6.308801853496639" ctrllimited="false" ctrlrange="-1.4626458655152974 4.242645865515297" forcerange="-139.0 139.0" />
+    <position name="right_hip_roll_joint" joint="right_hip_roll_joint" kp="99.09842777666111" kv="6.308801853496639" ctrllimited="false" ctrlrange="-2.8526458655152975 1.9826458655152974" forcerange="-139.0 139.0" />
+    <position name="right_knee_joint" joint="right_knee_joint" kp="99.09842777666111" kv="6.308801853496639" ctrllimited="false" ctrlrange="-1.4626458655152974 4.242645865515297" forcerange="-139.0 139.0" />
+    <position name="left_wrist_yaw_joint" joint="left_wrist_yaw_joint" kp="16.77832748089279" kv="1.06814150219" ctrllimited="false" ctrlrange="-1.9980034813180285 1.9980034813180285" forcerange="-5.0 5.0" />
+    <position name="left_wrist_pitch_joint" joint="left_wrist_pitch_joint" kp="16.77832748089279" kv="1.06814150219" ctrllimited="false" ctrlrange="-1.5180034813180285 1.5180034813180285" forcerange="-5.0 5.0" />
+    <position name="right_wrist_yaw_joint" joint="right_wrist_yaw_joint" kp="16.77832748089279" kv="1.06814150219" ctrllimited="false" ctrlrange="-1.9980034813180285 1.9980034813180285" forcerange="-5.0 5.0" />
+    <position name="right_wrist_pitch_joint" joint="right_wrist_pitch_joint" kp="16.77832748089279" kv="1.06814150219" ctrllimited="false" ctrlrange="-1.5180034813180285 1.5180034813180285" forcerange="-5.0 5.0" />
+    <position name="waist_roll_joint" joint="waist_roll_joint" kp="28.50124619574858" kv="1.814445686584846" ctrllimited="false" ctrlrange="-2.334309255693469 2.334309255693469" forcerange="-50.0 50.0" />
+    <position name="waist_pitch_joint" joint="waist_pitch_joint" kp="28.50124619574858" kv="1.814445686584846" ctrllimited="false" ctrlrange="-2.374309255693469 2.8343092556934693" forcerange="-50.0 50.0" />
+    <position name="left_ankle_pitch_joint" joint="left_ankle_pitch_joint" kp="28.50124619574858" kv="1.814445686584846" ctrllimited="false" ctrlrange="-2.784309255693469 2.6943092556934687" forcerange="-50.0 50.0" />
+    <position name="left_ankle_roll_joint" joint="left_ankle_roll_joint" kp="28.50124619574858" kv="1.814445686584846" ctrllimited="false" ctrlrange="-2.334309255693469 2.334309255693469" forcerange="-50.0 50.0" />
+    <position name="right_ankle_pitch_joint" joint="right_ankle_pitch_joint" kp="28.50124619574858" kv="1.814445686584846" ctrllimited="false" ctrlrange="-2.784309255693469 2.6943092556934687" forcerange="-50.0 50.0" />
+    <position name="right_ankle_roll_joint" joint="right_ankle_roll_joint" kp="28.50124619574858" kv="1.814445686584846" ctrllimited="false" ctrlrange="-2.334309255693469 2.334309255693469" forcerange="-50.0 50.0" />
+    <position name="chest_yaw_joint" joint="chest_yaw_joint" kp="55.0" kv="3.0" ctrllimited="false" ctrlrange="-1.4881818181818183 1.4881818181818183" forcerange="-45.0 45.0" />
+    <position name="chest_roll_joint" joint="chest_roll_joint" kp="55.0" kv="3.0" ctrllimited="false" ctrlrange="-1.2781818181818183 1.2781818181818183" forcerange="-45.0 45.0" />
+    <position name="chest_pitch_joint" joint="chest_pitch_joint" kp="55.0" kv="3.0" ctrllimited="false" ctrlrange="-1.2981818181818183 1.4981818181818183" forcerange="-45.0 45.0" />
+    <position name="neck_yaw_joint" joint="neck_yaw_joint" kp="24.0" kv="1.6" ctrllimited="false" ctrlrange="-2.025 2.025" forcerange="-15.0 15.0" />
+    <position name="neck_roll_joint" joint="neck_roll_joint" kp="24.0" kv="1.6" ctrllimited="false" ctrlrange="-1.175 1.175" forcerange="-15.0 15.0" />
+    <position name="neck_pitch_joint" joint="neck_pitch_joint" kp="24.0" kv="1.6" ctrllimited="false" ctrlrange="-1.405 1.545" forcerange="-15.0 15.0" />
+  </actuator>
+  <keyframe>
+    <key name="init_state" qpos="0 0 0.816 1 0 0 0 -0.21 0 0 0.45 -0.24 0 -0.21 0 0 0.45 -0.24 0 0 0 0 0 0 0 0 0 0 0 0.23 0 -0.4 0 0 0 0 -0.23 0 -0.4 0 0 0" ctrl="0 0.23 0 -0.4 0 0 -0.23 0 -0.4 0 -0.21 0 -0.21 0 0 0 0.45 0 0.45 0 0 0 0 0 0 -0.24 0 -0.24 0 0 0 0 0 0 0" />
+  </keyframe>
+</mujoco>
