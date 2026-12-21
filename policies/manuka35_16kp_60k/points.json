@@ -1,0 +1,130 @@
+[
+  {
+    "body": "pelvis",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "left_wrist_yaw_link",
+    "offset": [
+      0,
+      0,
+      -0.08327647074100845
+    ]
+  },
+  {
+    "body": "right_wrist_yaw_link",
+    "offset": [
+      0,
+      0,
+      -0.08327647074100845
+    ]
+  },
+  {
+    "body": "torso_link",
+    "offset": [
+      -0.073,
+      0,
+      0.09918978370644083
+    ]
+  },
+  {
+    "body": "left_shoulder_roll_link",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "right_shoulder_roll_link",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "left_elbow_link",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "right_elbow_link",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "left_knee_link",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "right_knee_link",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "left_ankle_roll_link",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "right_ankle_roll_link",
+    "offset": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  {
+    "body": "left_hip_yaw_link",
+    "offset": [
+      0,
+      0,
+      -0.17915634657805168
+    ]
+  },
+  {
+    "body": "right_hip_yaw_link",
+    "offset": [
+      0,
+      0,
+      -0.17915634657805168
+    ]
+  },
+  {
+    "body": "torso_link",
+    "offset": [
+      0.073,
+      0,
+      0.09918978370644083
+    ]
+  },
+  {
+    "body": "spine_link",
+    "offset": [
+      0.065,
+      0,
+      0.03928996229882103
+    ]
+  }
+]

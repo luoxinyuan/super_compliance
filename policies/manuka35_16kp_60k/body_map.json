@@ -1,0 +1,18 @@
+{
+  "pelvis": "下半身",
+  "spine_link": "上半身",
+  "torso_link": "上半身2",
+  "head_link": "首",
+  "left_hip_yaw_link": "左足",
+  "left_knee_link": "左ひざ",
+  "left_ankle_roll_link": "左足首",
+  "left_shoulder_roll_link": "左腕",
+  "left_elbow_link": "左ひじ",
+  "left_wrist_yaw_link": "左手首",
+  "right_hip_yaw_link": "右足",
+  "right_knee_link": "右ひざ",
+  "right_ankle_roll_link": "右足首",
+  "right_shoulder_roll_link": "右腕",
+  "right_elbow_link": "右ひじ",
+  "right_wrist_yaw_link": "右手首"
+}
