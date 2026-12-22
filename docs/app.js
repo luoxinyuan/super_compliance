@@ -82,7 +82,23 @@ for(const [body,dark,n,f] of c.meshes){
 const marker=new T.Mesh(new T.SphereGeometry(.019),new T.MeshBasicMaterial({color:0x11c7a7}))
 const arrows=[0xeb6825,0x2177d5].map(color=>new T.ArrowHelper(new V(0,0,1),new V(),1,color))
 scene.add(marker,...arrows)
-let teacher=false
+let teacher=false,soft=false
+// StaticStand model_48000, observation terms ordered as in params/env.yaml.
+const isaac=[0,6,12,1,7,13,2,8,14,3,9,15,22,4,10,16,23,5,11,17,24,18,25,19,26,20,27,21,28]
+const leg=[-.2,0,0,.42,-.23,0]
+const stand=[...leg,...leg,0,0,0,.35,.16,0,.87,0,0,0,.35,-.16,0,.87,0,0,0]
+const kpLeg=[200,150,150,200,20,20],kpArm=[40,40,40,40,5,5,5]
+const kp=[...kpLeg,...kpLeg,200,200,200,...kpArm,...kpArm]
+const originalGain=m.actuator_gainprm.slice(),originalBias=m.actuator_biasprm.slice()
+function setGains(){
+  m.actuator_gainprm.set(originalGain)
+  m.actuator_biasprm.set(originalBias)
+  if(soft)c.order.forEach((i,j)=>{
+    m.actuator_gainprm[10*j]=kp[i]
+    m.actuator_biasprm[10*j+1]=-kp[i]
+    m.actuator_biasprm[10*j+2]=kp[i]===5?-1:kp[i]===20?-2:-5
+  })
+}
 let paused=true,follow=true,drag=null,session,tick,history,action,memory,loading=true
 const force=new V(),lastRoot=new V()
 function release(){
@@ -101,7 +117,8 @@ function reset(){
   mj.mj_resetDataKeyframe(m,d,0)
   const pose=groundPolicy&&poses[$('pose').value]
   if(pose)d.qpos.set(pose)
-  d.ctrl.set(c.order.map(i=>pose?pose[7+i]:c.neutral[i]))
+  if(soft){d.qpos[2]=.79;d.qpos.set(stand,7)}
+  d.ctrl.set(c.order.map(i=>d.qpos[7+i]))
   mj.mj_forward(m,d)
   tick=0
   history=new Float32Array(930)
@@ -122,6 +139,9 @@ async function select(){
   const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
   if(session)await session.release()
   session=next
+  soft=name==='softmimic'
+  setGains()
+  $('stiffness').hidden=!soft
   const groundStudent=name==='groundStudent60'
   groundPolicy=groundStudent||name==='ground12'||name==='ground30'||name==='ground60'||name==='groundTeacher320'
   teacher=(groundPolicy&&!groundStudent)||name==='teacher320'
@@ -130,9 +150,9 @@ async function select(){
   forceDim=3*sites.length
   $('pose').hidden=!groundPolicy
   if(!groundPolicy)$('pose').value='stand'
-  $('role').textContent=teacher?'TEACHER':'STUDENT'
-  $('forceLabel').hidden=teacher
-  $('estimate').classList.toggle('site',teacher)
+  $('role').textContent=soft?'SOFTMIMIC':teacher?'TEACHER':'STUDENT'
+  $('forceLabel').hidden=teacher||soft
+  $('estimate').classList.toggle('site',teacher||soft)
   reset()
   $('notice').hidden=true
   buttons.forEach(b=>b.disabled=false)
@@ -225,7 +245,30 @@ function step(){
   tick++
 }
 const tensor=(a,dims)=>new ort.Tensor('float32',a,dims)
+async function softControl(){
+  // Three frames per sensor, oldest first. Repeat the initial frame at reset.
+  let k=0
+  function push(values){
+    const n=values.length
+    if(tick)history.copyWithin(k,k+n,k+3*n)
+    else{history.set(values,k);history.set(values,k+n)}
+    history.set(values,k+2*n)
+    k+=3*n
+  }
+  push([0,1,2].map(i=>.25*d.sensordata[i]))
+  push([0,1,2].map(i=>-d.xmat[c.root*9+6+i]))
+  push(isaac.map(i=>d.qpos[7+i]-stand[i]))
+  push(isaac.map(i=>.05*d.qvel[6+i]))
+  push(action)
+  push([Math.log(Number($('stiffness').value))])
+  push([0]) // log of the deployment rotational stiffness command (1).
+  const output=await session.run({obs:tensor(history.slice(0,k),[1,k])})
+  action=output.action.data
+  d.ctrl.set(c.order.map(i=>stand[i]+.5*action[isaac.indexOf(i)]))
+  for(let j=0;j<4;j++)step()
+}
 async function control(){
+  if(soft)return softControl()
   history.copyWithin(0,93)
   let k=837
   for(let i=0;i<3;i++)history[k++]=-d.xmat[c.root*9+6+i]
@@ -276,7 +319,7 @@ function draw(){
   sun.target.position.copy(root)
   marker.visible=!!drag
   arrows.forEach(a=>a.visible=false)
-  $('estimate').textContent=teacher?'Ground-truth force':'—'
+  $('estimate').textContent=soft?'Proprioception':teacher?'Ground-truth force':'—'
   if(drag){
     const p=appliedPoint()
     marker.position.copy(p)
@@ -284,7 +327,7 @@ function draw(){
     if(teacher){
       const site=siteLabels[drag.site]??c.names[sites[drag.site]].replace('_link','').replaceAll('_',' ')
       $('estimate').textContent='GT input · '+site
-    }else{
+    }else if(!soft){
       const est=vec(memory,nearestSite(p)).multiplyScalar(10).applyQuaternion(parts[c.root].quaternion)
       $('estimate').textContent=est.length().toFixed(1)+' N'
       shown.push(est)

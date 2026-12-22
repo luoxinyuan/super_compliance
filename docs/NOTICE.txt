@@ -7,3 +7,8 @@ https://github.com/HybridRobotics/mjlab_research/tree/379c55e88b1dec73f93943e524
 lib/mjlab.LICENSE
 Student inference networks exported by interactive/export_page.py from this project.
 Teacher inference network exported by interactive/export_teacher.py from this project.
+
+SoftMimic StaticStand, MIT Improbable AI Lab, MIT, lib/softmimic.LICENSE
+https://github.com/Improbable-AI/softmimic/tree/823582557d5417c9382303ba749262afab625076/pretrained_models/2025-09-26_03-54-58_StaticStand-SoftMimic
+model_48000.jit converted to ONNX opset 17 with torch.onnx.export (obs [1,285], action [1,29]).
+Uses the site's G1 model and torque limits with checkpoint-specific PD gains and joint references.
