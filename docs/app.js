@@ -82,7 +82,7 @@ for(const [body,dark,n,f] of c.meshes){
 const marker=new T.Mesh(new T.SphereGeometry(.019),new T.MeshBasicMaterial({color:0x11c7a7}))
 const arrows=[0xeb6825,0x2177d5].map(color=>new T.ArrowHelper(new V(0,0,1),new V(),1,color))
 scene.add(marker,...arrows)
-let teacher=false,soft=false
+let teacher=false,soft=false,variable=false
 // StaticStand model_48000, observation terms ordered as in params/env.yaml.
 const isaac=[0,6,12,1,7,13,2,8,14,3,9,15,22,4,10,16,23,5,11,17,24,18,25,19,26,20,27,21,28]
 const leg=[-.2,0,0,.42,-.23,0]
@@ -142,11 +142,13 @@ async function select(){
   soft=name==='softmimic'
   setGains()
   $('stiffness').hidden=!soft
-  const groundStudent=name==='groundStudent60'
-  groundPolicy=groundStudent||name==='ground12'||name==='ground30'||name==='ground60'||name==='groundTeacher320'
+  variable=name==='scaleTeacher60'||name==='scaleStudent60'
+  $('scalePanel').hidden=!variable
+  const groundStudent=name==='groundStudent60'||name==='scaleStudent60'
+  groundPolicy=variable||groundStudent||name==='ground12'||name==='ground30'||name==='ground60'||name==='groundTeacher320'
   teacher=(groundPolicy&&!groundStudent)||name==='teacher320'
   sites=groundPolicy?[...c.sites,...ankleIds]:c.sites
-  if(groundStudent||name==='ground60'||name==='groundTeacher320')sites.push(...thighIds,torso,torso)
+  if(variable||groundStudent||name==='ground60'||name==='groundTeacher320')sites.push(...thighIds,torso,torso)
   forceDim=3*sites.length
   $('pose').hidden=!groundPolicy
   if(!groundPolicy)$('pose').value='stand'
@@ -170,7 +172,7 @@ $('reset').onclick=reset
 $('pose').onchange=()=>{reset();$('pose').blur()}
 $('follow').onclick=()=>{$('follow').textContent='Follow · '+((follow=!follow)?'On':'Off')}
 window.addEventListener('keydown',e=>{
-  if(loading||e.repeat||e.target.tagName==='SELECT')return
+  if(loading||e.repeat||e.target.matches('select,input'))return
   if(e.code==='Space'){e.preventDefault();pause(!paused)}
   if(e.code==='KeyR')reset()
   if(e.code==='Escape')pause(true)
@@ -278,6 +280,7 @@ async function control(){
   history.set(action,k+61)
   if(!tick)for(let j=0;j<837;j+=93)history.set(history.subarray(837),j)
   const inputs={history:tensor(history,[10,93])}
+  if(variable)inputs.scale=tensor(Float32Array.of($('scale').valueAsNumber),[1])
   if(teacher)inputs.forces=tensor(memory,[17,forceDim])
   else{
     inputs.memory=tensor(memory,[17,forceDim])
@@ -349,6 +352,10 @@ function draw(){
   renderer.render(scene,cam)
 }
 const query=new URLSearchParams(location.search)
+const slider=$('scale')
+slider.oninput=()=>{$('level').value=slider.valueAsNumber.toFixed(2)+'×'}
+if(query.has('scale')&&Number.isFinite(Number(query.get('scale'))))slider.value=query.get('scale')
+slider.oninput()
 const policy=query.get('policy')
 if(policy==='teacher60')$('model').value='teacher320'
 else if([...$('model').options].some(o=>o.value===policy))$('model').value=policy

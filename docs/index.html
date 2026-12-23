@@ -6,10 +6,21 @@
 *{box-sizing:border-box}body{margin:0;color:#183138;background:#ebf0f0;font:14px system-ui,sans-serif}main,canvas{position:fixed;inset:0;width:100%;height:100%}canvas{touch-action:none}header,footer,.meter,#notice{position:absolute;z-index:1}header,footer{display:flex;align-items:center;gap:14px;left:3vw;right:3vw}header{top:24px;justify-content:space-between}strong{font-size:20px;letter-spacing:-.6px}small{display:block;color:#516a71;margin-top:4px;letter-spacing:1px;font-size:11px}button,select,.meter,#notice{border:1px solid #ffffffd9;background:#ffffffec;border-radius:14px;box-shadow:0 4px 20px #15393e0b}button,select{font:inherit;font-weight:550;padding:12px 16px;cursor:pointer;color:inherit}button:hover,select:hover{border-color:#0d8479}button:disabled{opacity:.6}#toggle{background:#106c65;color:white;border:none;min-width:94px}footer{bottom:26px;justify-content:center;flex-wrap:wrap;gap:8px}.hint{text-align:center;width:100%;color:#415963;margin-top:6px;font-size:13px}.meter{top:105px;left:3vw;padding:16px;min-width:165px;pointer-events:none}.meter b{font:600 21px ui-monospace,monospace;display:block;margin:4px 0 10px}.meter i{display:inline-block;width:9px;height:9px;border-radius:9px;margin-right:7px}#notice{top:43%;left:50%;transform:translate(-50%,-50%);padding:18px;max-width:80%}#part{max-width:150px;word-wrap:break-word}#status{font-size:12px;color:#086f66}a{color:inherit} @media(max-width:700px){header{top:12px}strong{font-size:16px}header small{display:none}button,select{padding:10px;font-size:13px}.meter{top:65px;font-size:11px;padding:9px;min-width:0}.meter b{font-size:14px}.hint{font-size:11px}footer{bottom:12px}}
 @media(max-width:520px){header{gap:6px}strong{font-size:14px}button,select{padding:9px 7px;font-size:12px}footer{gap:5px}.meter{top:76px}#toggle{min-width:68px}}
 #estimate.site{font:600 14px system-ui;max-width:145px}
+#scalePanel{position:absolute;right:3vw;top:105px;z-index:1;width:min(252px,42vw);background:#ffffffef;border-radius:14px;padding:14px 16px;box-shadow:0 4px 20px #15393e0b}
+#scalePanel label,#scalePanel div{display:flex;justify-content:space-between;align-items:center}
+#scalePanel output{color:#106c65;font-weight:700;font-variant-numeric:tabular-nums}
+#scalePanel div{font-size:12px;color:#516a71}
+#scale{display:block;width:100%;margin:10px 0;accent-color:#106c65;cursor:pointer;touch-action:none}
+@media(max-width:700px){#scalePanel{top:76px;padding:10px;font-size:12px}#scalePanel div{font-size:10px}#model{max-width:60vw}}
 </style>
 <main><canvas id="view"></canvas>
 <header><div><strong>G1 / Whole-body compliance</strong><small>MUJOCO &nbsp; · &nbsp; <span id="role">STUDENT</span> &nbsp; / &nbsp; 50 Hz</small></div>
-<select id="model" aria-label="Policy" disabled><option value="ground60">Ground Teacher · 60k · 16KP</option><option value="groundTeacher320">Ground Teacher · 320k · 16KP</option><option value="groundStudent60">Ground Student · 60k + FT 6k · 16KP</option><option value="ground12">Ground Teacher · 12k</option><option value="ground30">Ground Teacher · 30k</option><option value="single60">Student · 60k · 1 GPU</option><option value="single12">Student · 12k · 1 GPU</option><option value="dual12">Student · 12k · 2 GPUs</option><option value="teacher320">Teacher · 320k · 1 GPU</option><option value="softmimic">SoftMimic · Static Stand</option></select></header>
+<select id="model" aria-label="Policy" disabled><option value="ground60">Ground Teacher · 60k · 16KP</option><option value="groundTeacher320">Ground Teacher · 320k · 16KP</option><option value="groundStudent60">Ground Student · 60k + FT 6k · 16KP</option><option value="scaleTeacher60">Variable Teacher · 60k · 16KP</option><option value="scaleStudent60">Variable Student · 60k + FT 6k · 16KP</option><option value="ground12">Ground Teacher · 12k</option><option value="ground30">Ground Teacher · 30k</option><option value="single60">Student · 60k · 1 GPU</option><option value="single12">Student · 12k · 1 GPU</option><option value="dual12">Student · 12k · 2 GPUs</option><option value="teacher320">Teacher · 320k · 1 GPU</option><option value="softmimic">SoftMimic · Static Stand</option></select></header>
+<section id="scalePanel" hidden>
+<label for="scale">Stiffness scale <output id="level" for="scale">1.00×</output></label>
+<input id="scale" type="range" min="0.3" max="2" step="0.01" value="1">
+<div><span>0.30 · Softer</span><span>Stiffer · 2.00</span></div>
+</section>
 <div class="meter"><span id="status">Loading…</span><hr style="border:0;border-top:1px solid #dae5e4">
 <i style="background:#eb6825"></i>Applied force<b id="force">0.0 N</b>
 <span id="forceLabel"><i style="background:#2177d5"></i>Estimate at nearest site</span><b id="estimate">—</b>
@@ -17,5 +28,5 @@
 <div id="notice">Loading MuJoCo and policy…</div>
 <footer><select id="stiffness" aria-label="SoftMimic stiffness" title="Commanded stiffness" hidden><option value="60">60 N/m</option><option value="150">150 N/m</option><option value="400">400 N/m</option><option value="1000">1000 N/m</option></select><select id="pose" aria-label="Starting pose" title="Reset to pose" disabled><option value="stand">Standing</option><option value="supine">On back</option><option value="prone">Face down</option></select><button id="toggle" disabled>▶ Start</button><button id="reset" disabled>Reset (R)</button><button id="follow">Follow · On</button><button id="home">Reset view</button>
 <div class="hint">Drag the robot to apply force · Right-drag or drag the background to orbit · Scroll to zoom · Space to pause or resume</div></footer></main>
-<script type="module">import('./app.js?v=10').catch(e=>{document.querySelector('#notice').textContent='Failed to load · '+e.message;console.error(e)})</script>
+<script type="module">import('./app.js?v=11').catch(e=>{document.querySelector('#notice').textContent='Failed to load · '+e.message;console.error(e)})</script>
 </html>
