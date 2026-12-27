@@ -82,7 +82,7 @@ for(const [body,dark,n,f] of c.meshes){
 const marker=new T.Mesh(new T.SphereGeometry(.019),new T.MeshBasicMaterial({color:0x11c7a7}))
 const arrows=[0xeb6825,0x2177d5].map(color=>new T.ArrowHelper(new V(0,0,1),new V(),1,color))
 scene.add(marker,...arrows)
-let teacher=false,soft=false,variable=false
+let teacher=false,soft=false,variable=false,proprioOnly=false
 // StaticStand model_48000, observation terms ordered as in params/env.yaml.
 const isaac=[0,6,12,1,7,13,2,8,14,3,9,15,22,4,10,16,23,5,11,17,24,18,25,19,26,20,27,21,28]
 const leg=[-.2,0,0,.42,-.23,0]
@@ -140,21 +140,22 @@ async function select(){
   if(session)await session.release()
   session=next
   soft=name==='softmimic'
+  proprioOnly=name==='proprioA60'
   setGains()
   $('stiffness').hidden=!soft
   variable=name==='scaleTeacher60'||name==='scaleStudent60'
   $('scalePanel').hidden=!variable
   const groundStudent=name==='groundStudent60'||name==='scaleStudent60'||name.startsWith('responseStudent')
-  groundPolicy=variable||groundStudent||name==='ground12'||name==='ground30'||name==='ground60'||name==='groundTeacher320'
-  teacher=(groundPolicy&&!groundStudent)||name==='teacher320'
+  groundPolicy=proprioOnly||variable||groundStudent||name==='ground12'||name==='ground30'||name==='ground60'||name==='groundTeacher320'
+  teacher=(groundPolicy&&!groundStudent&&!proprioOnly)||name==='teacher320'
   sites=groundPolicy?[...c.sites,...ankleIds]:c.sites
-  if(variable||groundStudent||name==='ground60'||name==='groundTeacher320')sites.push(...thighIds,torso,torso)
+  if(proprioOnly||variable||groundStudent||name==='ground60'||name==='groundTeacher320')sites.push(...thighIds,torso,torso)
   forceDim=3*sites.length
   $('pose').hidden=!groundPolicy
   if(!groundPolicy)$('pose').value='stand'
-  $('role').textContent=soft?'SOFTMIMIC':teacher?'TEACHER':'STUDENT'
-  $('forceLabel').hidden=teacher||soft
-  $('estimate').classList.toggle('site',teacher||soft)
+  $('role').textContent=proprioOnly?'PROPRIO MLP':soft?'SOFTMIMIC':teacher?'TEACHER':'STUDENT'
+  $('forceLabel').hidden=teacher||soft||proprioOnly
+  $('estimate').classList.toggle('site',teacher||soft||proprioOnly)
   reset()
   $('notice').hidden=true
   buttons.forEach(b=>b.disabled=false)
@@ -282,13 +283,13 @@ async function control(){
   const inputs={history:tensor(history,[10,93])}
   if(variable)inputs.scale=tensor(Float32Array.of($('scale').valueAsNumber),[1])
   if(teacher)inputs.forces=tensor(memory,[17,forceDim])
-  else{
+  else if(!proprioOnly){
     inputs.memory=tensor(memory,[17,forceDim])
     inputs.active=tensor(Float32Array.of(tick?1:0),[1])
   }
   const output=await session.run(inputs)
   action=output.action.data
-  if(!teacher)memory=output.updated.data
+  if(!teacher&&!proprioOnly)memory=output.updated.data
   d.ctrl.set(c.order.map(i=>c.neutral[i]+c.scale[i]*action[i]))
   for(let j=0;j<4;j++)step()
   if(teacher){
@@ -322,7 +323,7 @@ function draw(){
   sun.target.position.copy(root)
   marker.visible=!!drag
   arrows.forEach(a=>a.visible=false)
-  $('estimate').textContent=soft?'Proprioception':teacher?'Ground-truth force':'—'
+  $('estimate').textContent=soft||proprioOnly?'Proprioception only':teacher?'Ground-truth force':'—'
   if(drag){
     const p=appliedPoint()
     marker.position.copy(p)
@@ -330,7 +331,7 @@ function draw(){
     if(teacher){
       const site=siteLabels[drag.site]??c.names[sites[drag.site]].replace('_link','').replaceAll('_',' ')
       $('estimate').textContent='GT input · '+site
-    }else if(!soft){
+    }else if(!soft&&!proprioOnly){
       const est=vec(memory,nearestSite(p)).multiplyScalar(10).applyQuaternion(parts[c.root].quaternion)
       $('estimate').textContent=est.length().toFixed(1)+' N'
       shown.push(est)
