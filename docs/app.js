@@ -144,7 +144,7 @@ async function select(){
   $('stiffness').hidden=!soft
   variable=name==='scaleTeacher60'||name==='scaleStudent60'
   $('scalePanel').hidden=!variable
-  const groundStudent=name==='groundStudent60'||name==='scaleStudent60'
+  const groundStudent=name==='groundStudent60'||name==='scaleStudent60'||name.startsWith('responseStudent')
   groundPolicy=variable||groundStudent||name==='ground12'||name==='ground30'||name==='ground60'||name==='groundTeacher320'
   teacher=(groundPolicy&&!groundStudent)||name==='teacher320'
   sites=groundPolicy?[...c.sites,...ankleIds]:c.sites

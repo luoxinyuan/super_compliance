@@ -23,6 +23,14 @@ if sys.argv[1:2]==['--ground-student']:
     export_student('groundStudent60',Student(Path(sys.argv[2])))
     sys.exit(0)
 
+if sys.argv[1:2]==['--response-students']:
+    for slack in ('02','10','20'):
+        folder=ROOT/'ground16/response16'/f'r{slack}'/'student60/ft/step_06000'
+        student=Student(folder)
+        assert student.force_dim==48
+        export_student(f'responseStudent{slack}',student)
+    sys.exit(0)
+
 import fast_simplification as fs
 s=Simulation('single60')
 m=s.model
