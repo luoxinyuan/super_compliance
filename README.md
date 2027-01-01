@@ -26,6 +26,28 @@ For a local copy, run `python3 -m http.server 8000 --bind 127.0.0.1 --directory 
 
 To regenerate the assets from trained checkpoints, install fast-simplification and onnx in the training environment and run `supermimic/.venv/bin/python interactive/export_page.py`. Export the Teacher separately with `supermimic/.venv/bin/python interactive/export_teacher.py [path/to/actor.pt] [docs/output.onnx]`. See [runtime credits](docs/NOTICE.txt).
 
+## [Human Study](https://luoxinyuan.github.io/super_compliance/?study)
+
+Choose a single task or the five-task pilot. **Use browser** supports mouse dragging and two simultaneous touch inputs. Release the mouse while holding Shift to leave a spring anchored, then drag a second point. Scroll during a drag to change depth. Escape or **Release all** removes all springs. **Use VR** needs HTTPS, an immersive WebXR session with local floor tracking and two tracked controllers. Aim a ray and hold the trigger to grab. Move the controller or tilt the stick for depth. Point and click the in-world buttons to start, end, rate or advance. The simulator provides visual feedback, without physical resistance.
+
+Each trial starts from a reset pose and runs for up to 45 simulation seconds. Hold the goal continuously for 0.5 s. Targets are visual annotations, excluded from policy inputs. These are pilot thresholds and should be fixed before collecting study data.
+
+| Task | Goal |
+| --- | --- |
+| Reaching | Right hand within 10 cm of the target while standing, both ankles within 18 cm horizontally of their start positions. |
+| Navigation | Stand within 25 cm of a point 1 m ahead with pelvis heading within 25° of a 90° left turn. |
+| Posing | Stand with both hands within 13 cm of shoulder-height targets relative to the pelvis heading. |
+| Crouching | Pass the visual gate with head marker at or below 1.14 m and pelvis between 0.30 and 0.63 m. Stand beyond the line. No collision forces from the gate. |
+| Ground | Default roll from supine to prone. Lying down from standing and rising from supine are separate options. |
+
+Standing requires pelvis height ≥ 65 cm, torso up-axis vertical component ≥ 0.8 and both ankle origins below 13 cm. Floor poses use low pelvis and trunk positions and the torso forward axis aligned with the requested vertical direction. See [scoring](docs/study-tasks.js) for the full tests. A trial may succeed under active guidance. Success does not imply a stable pose after release.
+
+The comparison modes shuffle task blocks and policy order within each block. The trial UI masks policy names. Ground Teacher 60k and Ground Student 60k + FT 6k form the pair. The three-policy option adds A. The fourth model is SoftMimic Static Stand at 60 N/m, included only in reaching and posing. Teacher 320k is available independently. Keep desktop and headset data separate. Do not pool scores across different task sets.
+
+**Data** stays in the current browser. Save the session CSV and full JSON after finishing. The setup screen can download or delete all local trials. Use a dedicated browser profile for study data. The random session ID links trials without requesting a participant name. Optional ratings run from 1 (not at all) to 7 (very much), with higher effort indicating more effort. The CSV includes simulated duration, active wall time, manual terminations, dual-grab duration, peak single-grab force and the time integral of summed force magnitudes. The JSON adds 50 Hz pose and task measurements plus per-grab 200 Hz contact records (tick zero is the initial state). Springs use 80 N/m, 4 N·s/m point damping and a 30 N cap per grab. Force values are simulated loads, not measured human effort. The Teacher receives summed forces per mapped site. The Student always uses its estimator.
+
+For local regression tests serve docs/ over HTTP and run `python interactive/test_study.py http://127.0.0.1:8000/` and `python interactive/test_page_drag.py http://127.0.0.1:8000/` with Playwright Chromium installed.
+
 ## Training setup
 
 On Linux with Git, uv and a compatible NVIDIA driver, run `bash setup.sh`. This installs Python 3.13 dependencies and applies the local changes in [overrides](overrides) to pinned versions of [SuperMimic](https://github.com/HybridRobotics/supermimic/tree/278681ec185fe031a30c63b17cd6ca0eb9102f1b) and [MJLab](https://github.com/HybridRobotics/mjlab_research/tree/379c55e88b1dec73f93943e524a879b2ebbf45c5).

@@ -2,6 +2,8 @@ import load from './lib/mujoco.js'
 import * as ort from './lib/ort.wasm.min.mjs'
 import * as T from './lib/three.module.min.js'
 import {OrbitControls} from './lib/OrbitControls.js'
+const studying=document.documentElement.classList.contains('study')
+let study
 const $=id=>document.getElementById(id)
 ort.env.wasm.numThreads=1
 ort.env.wasm.wasmPaths=new URL('./lib/',import.meta.url).href
@@ -41,6 +43,7 @@ function home(){
 }
 $('home').onclick=home
 function resize(){
+  if(renderer.xr.isPresenting)return
   cam.aspect=innerWidth/innerHeight
   cam.fov=cam.aspect<.85?44:34
   cam.updateProjectionMatrix()
@@ -99,13 +102,23 @@ function setGains(){
     m.actuator_biasprm[10*j+2]=kp[i]===5?-1:kp[i]===20?-2:-5
   })
 }
-let paused=true,follow=true,drag=null,session,tick,history,action,memory,loading=true
-const force=new V(),lastRoot=new V()
-function release(){
-  drag=null
-  controls.enabled=true
-  force.setScalar(0)
-  d.xfrc_applied.fill(0)
+let paused=true,follow=true,session,tick,history,action,memory,loading=true
+const lastRoot=new V()
+// Every spring has its own anchor, link-local attachment and velocity history.
+const grabs=new Map()
+function attach(key,hit){
+  const id=hit.object.userData.id
+  const g={id,site:teacherSite(id,hit.point),local:parts[id].worldToLocal(hit.point.clone()),
+    target:hit.point.clone(),force:new V(),last:null}
+  grabs.set(key,g)
+  controls.enabled=false
+  return g
+}
+function release(key){
+  if(key===undefined)grabs.clear()
+  else grabs.delete(key)
+  controls.enabled=grabs.size===0
+  if(!grabs.size)d.xfrc_applied.fill(0)
 }
 function pause(p){
   paused=p
@@ -133,7 +146,7 @@ async function select(){
   const buttons=[$('model'),$('pose'),$('toggle'),$('reset')]
   buttons.forEach(b=>b.disabled=true)
   $('notice').hidden=false
-  $('notice').textContent='Loading '+$('model').selectedOptions[0].text+'…'
+  $('notice').textContent=studying?'Preparing simulation…':'Loading '+$('model').selectedOptions[0].text+'…'
   const name=$('model').value
   const bytes=await (await fetchOK(name+'.onnx')).arrayBuffer()
   const next=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']})
@@ -173,33 +186,47 @@ $('reset').onclick=reset
 $('pose').onchange=()=>{reset();$('pose').blur()}
 $('follow').onclick=()=>{$('follow').textContent='Follow · '+((follow=!follow)?'On':'Off')}
 window.addEventListener('keydown',e=>{
-  if(loading||e.repeat||e.target.matches('select,input'))return
+  if(studying||loading||e.repeat||e.target.matches('select,input'))return
   if(e.code==='Space'){e.preventDefault();pause(!paused)}
   if(e.code==='KeyR')reset()
   if(e.code==='Escape')pause(true)
   if(e.code==='KeyF')$('follow').click()
 })
 $('model').addEventListener('change',()=> $('model').blur())
-window.addEventListener('blur',()=>pause(true))
+window.addEventListener('blur',()=>{if(!studying)pause(true)})
 const ray=new T.Raycaster()
 function point(e){ray.setFromCamera(new T.Vector2(2*e.clientX/innerWidth-1,1-2*e.clientY/innerHeight),cam)}
 canvas.addEventListener('pointerdown',e=>{
-  if(loading||drag||e.button!==0)return
+  if(loading||renderer.xr.isPresenting||grabs.size>=(studying?2:1)||e.button!==0||studying&&!study?.canGrab())return
   point(e)
   const hit=ray.intersectObjects(meshes,false)[0]
   if(!hit)return
   e.stopImmediatePropagation()
-  const id=hit.object.userData.id
-  drag={id,site:teacherSite(id,hit.point),pointer:e.pointerId,local:parts[id].worldToLocal(hit.point.clone()),target:hit.point.clone(),
-    plane:new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new V()),hit.point)}
-  controls.enabled=false
+  const g=attach(e.pointerId,hit)
+  g.input=e.pointerType
+  g.plane=new T.Plane().setFromNormalAndCoplanarPoint(cam.getWorldDirection(new V()),hit.point)
   canvas.setPointerCapture(e.pointerId)
-  pause(false)
+  if(!studying)pause(false)
 },true)
 canvas.addEventListener('pointermove',e=>{
-  if(drag?.pointer===e.pointerId){point(e);ray.ray.intersectPlane(drag.plane,drag.target)}
+  const g=grabs.get(e.pointerId)
+  if(g){point(e);ray.ray.intersectPlane(g.plane,g.target)}
 })
-for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{if(drag?.pointer===e.pointerId)release()})
+for(const type of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{
+  const g=grabs.get(e.pointerId)
+  if(!g)return
+  if(studying&&type==='pointerup'&&e.shiftKey&&!grabs.has('pin'))grabs.set('pin',g)
+  release(e.pointerId)
+})
+// Depth adjustment lets a desktop user reach off the view plane.
+canvas.addEventListener('wheel',e=>{
+  if(!studying||!grabs.size)return
+  const g=[...grabs].find(([key])=>typeof key==='number')?.[1]
+  if(!g)return
+  e.preventDefault();e.stopImmediatePropagation()
+  g.target.addScaledVector(g.plane.normal,-Math.sign(e.deltaY)*.025)
+  g.plane.setFromNormalAndCoplanarPoint(g.plane.normal,g.target)
+},{capture:true,passive:false})
 function teacherSite(id,p){
   // The torso surface can be closer to an elbow than to the upper-back site.
   const link=c.names[id].replace(/_wrist_(roll|pitch)_/,'_wrist_yaw_')
@@ -226,23 +253,27 @@ function nearestSite(p,allowed){
     })
     return index
 }
-function appliedPoint(){
+function appliedPoint(drag){
   const {id,local}=drag
   const q=d.xquat,i=id*4
   return local.clone().applyQuaternion(new T.Quaternion(q[i+1],q[i+2],q[i+3],q[i])).add(vec(d.xpos,id))
 }
 function step(){
   d.xfrc_applied.fill(0)
-  if(drag){
-    const p=appliedPoint(),id=drag.id
+  for(const drag of grabs.values()){
+    const p=appliedPoint(drag),id=drag.id,force=drag.force
     force.subVectors(drag.target,p).multiplyScalar(80)
     if(drag.last)force.addScaledVector(p.clone().sub(drag.last),-4/.005)
     force.clampLength(0,30)
     drag.last=p
-    force.toArray(d.xfrc_applied,id*6)
-    // Keep drag.last in world coordinates. Vector3.sub and cross mutate their receiver.
-    p.clone().sub(vec(d.xipos,id)).cross(force).toArray(d.xfrc_applied,id*6+3)
+    const torque=p.clone().sub(vec(d.xipos,id)).cross(force)
+    // Two hands on one body must add both wrenches, including force couples.
+    for(let k=0;k<3;k++){
+      d.xfrc_applied[id*6+k]+=force.getComponent(k)
+      d.xfrc_applied[id*6+3+k]+=torque.getComponent(k)
+    }
   }
+  study?.sampleForces(tick,grabs)
   mj.mj_step(m,d)
   mj.mj_forward(m,d)
   tick++
@@ -297,10 +328,11 @@ async function control(){
     // Preserve history on release. Each unloaded interval contributes a zero.
     memory.copyWithin(forceDim,0,memory.length-forceDim)
     memory.fill(0,0,forceDim)
-    if(drag){
+    for(const drag of grabs.values()){
       const k=c.root*4,q=d.xquat
       const inv=new T.Quaternion(q[k+1],q[k+2],q[k+3],q[k]).invert()
-      force.clone().applyQuaternion(inv).toArray(memory,3*drag.site)
+      const f=drag.force.clone().applyQuaternion(inv)
+      for(let j=0;j<3;j++)memory[3*drag.site+j]+=f.getComponent(j)
     }
   }
 }
@@ -311,7 +343,8 @@ function draw(){
     parts[i].quaternion.set(q[k+1],q[k+2],q[k+3],q[k])
   }
   const root=new V(d.qpos[0],d.qpos[1],0)
-  if(follow&&!drag){
+  const drag=grabs.values().next().value,force=drag?.force
+  if(follow&&!drag&&!studying){
     const delta=root.clone().sub(lastRoot)
     cam.position.add(delta)
     controls.target.add(delta)
@@ -321,11 +354,19 @@ function draw(){
   grid.position.set(Math.round(root.x),Math.round(root.y),.003)
   sun.position.copy(root).add(new V(3,-2,5))
   sun.target.position.copy(root)
+  if(study){
+    marker.visible=false
+    arrows.forEach(a=>a.visible=false)
+    study.draw()
+    if(!renderer.xr.isPresenting)controls.update()
+    renderer.render(scene,study.camera())
+    return
+  }
   marker.visible=!!drag
   arrows.forEach(a=>a.visible=false)
   $('estimate').textContent=soft||proprioOnly?'Proprioception only':teacher?'Ground-truth force':'—'
   if(drag){
-    const p=appliedPoint()
+    const p=appliedPoint(drag)
     marker.position.copy(p)
     const shown=[force]
     if(teacher){
@@ -346,7 +387,7 @@ function draw(){
     })
   }
   $('part').textContent=drag?c.names[drag.id].replace('_link','').replaceAll('_',' '):'No point selected'
-  $('force').textContent=force.length().toFixed(1)+' N'
+  $('force').textContent=(force?.length()??0).toFixed(1)+' N'
   $('time').textContent=(tick*.005).toFixed(2)+' s · '+d.qpos[2].toFixed(2)+' m'
   $('status').textContent=loading?'Loading…':!groundPolicy&&d.qpos[2]<.3?'Fallen · Press R to reset':paused?'Paused':'Running'
   controls.update()
@@ -361,13 +402,33 @@ const policy=query.get('policy')
 if(policy==='teacher60')$('model').value='teacher320'
 else if([...$('model').options].some(o=>o.value===policy))$('model').value=policy
 if(Object.hasOwn(poses,query.get('pose')))$('pose').value=query.get('pose')
-await select()
-let last=performance.now(),budget=0
-async function frame(now){
-  budget=paused?0:Math.min(100,budget+now-last)
-  last=now
-  while(!paused&&budget>=20){await control();budget-=20}
-  draw()
-  requestAnimationFrame(t=>frame(t).catch(fail))
+if(studying){
+  const {createStudy}=await import('./study.js?v=1')
+  study=createStudy({c,d,scene,cam,controls,renderer,meshes,grabs,attach,release,appliedPoint,
+    pause,reset,resize,home,select,fail,ankleIds,torso})
+  $('model').value='ground60'
 }
-await frame(last)
+await select()
+study?.ready()
+let last=performance.now(),budget=0,busy=false,failed=false
+async function advance(){
+  busy=true
+  try{
+    while(!paused&&budget>=20){
+      await control()
+      budget-=20
+      study?.sampleState(tick)
+    }
+  }catch(e){failed=true;fail(e)}
+  finally{busy=false}
+}
+renderer.setAnimationLoop((now,xrFrame)=>{
+  if(failed)return
+  try{
+    study?.input(xrFrame,now)
+    budget=paused?0:Math.max(0,Math.min(100,budget+now-last))
+    last=now
+    if(!busy&&!paused&&budget>=20)advance()
+    draw()
+  }catch(e){failed=true;fail(e)}
+})

@@ -8,13 +8,13 @@ with sync_playwright() as pw:
     # Advance a fixed number of simulation steps between real mouse events.
     def hook(route):
         res = route.fetch()
-        src = res.text().replace('await frame(last)', '''
+        src = res.text().split('renderer.setAnimationLoop(')[0] + ( '''
         draw()
         window.advance = async count => {
           const log = []
           for(let j=0;j<count;j++) {
             await control()
-            log.push(force.toArray())
+            log.push(grabs.values().next().value?.force.toArray() ?? [0,0,0])
           }
           draw()
           return log
